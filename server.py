@@ -6,12 +6,14 @@ import logging
 import os
 import re
 import secrets
+import smtplib
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.parse import parse_qs, quote, urlencode, urlsplit
+from email.message import EmailMessage
 from urllib.request import Request, urlopen
 
 
@@ -21,6 +23,7 @@ SESSION_TTL = 8 * 60 * 60
 MAX_BODY_SIZE = 64 * 1024
 SESSIONS = {}
 LOGIN_ATTEMPTS = {}
+RESET_TOKENS = {}
 LOCK = threading.Lock()
 LOG = logging.getLogger("harborline")
 
@@ -231,6 +234,41 @@ class HarborlineHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
+    def send_reset_page(self, token, status=None, message=None):
+        with LOCK:
+            record = RESET_TOKENS.get(token)
+            valid = bool(record and record["expires"] > time.time())
+        if not valid:
+            status = 400
+            message = "This reset link is invalid or has expired."
+        page = f"""<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Harborline Password Reset</title><style>
+body{{font-family:Arial,sans-serif;background:#eef3f7;display:grid;place-items:center;min-height:100vh;margin:0}}
+main{{width:min(420px,calc(100% - 32px));background:white;padding:28px;border-radius:14px;box-shadow:0 12px 40px #1c2a3a20}}
+label{{display:block;margin:12px 0 6px}}input{{box-sizing:border-box;width:100%;padding:12px;border:1px solid #ccd5df;border-radius:8px}}
+button{{width:100%;margin-top:16px;padding:12px;border:0;border-radius:8px;background:#1b8a91;color:white;font-weight:bold}}
+p{{min-height:20px;color:#a36536}}
+</style></head><body><main>
+<h1>Reset Harborline password</h1>
+<form id="reset-form">
+<label for="password">New password</label><input id="password" type="password" minlength="16" required>
+<label for="confirm">Confirm password</label><input id="confirm" type="password" minlength="16" required>
+<button type="submit">Update password</button></form><p id="message">{message or ""}</p>
+</main><script>
+const token={json.dumps(token)};
+const form=document.querySelector("#reset-form");
+const message=document.querySelector("#message");
+form.addEventListener("submit",async event=>{{event.preventDefault();const password=document.querySelector("#password").value;const confirm=document.querySelector("#confirm").value;if(password!==confirm){{message.textContent="The passwords do not match.";return}}if(password.length<16){{message.textContent="Use at least 16 characters.";return}}const response=await fetch("/api/auth/reset/confirm",{{method:"POST",headers:{{"Content-Type":"application/json"}},body:JSON.stringify({{token,password}})}});let result={{}};try{{result=await response.json()}}catch{{}}message.textContent=response.ok?"Password updated. You can now sign in.":(result.error||"Password reset failed.");if(response.ok)form.remove();}});
+</script></body></html>"""
+        encoded = page.encode("utf-8")
+        self.send_response(status or 200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(encoded)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(encoded)
+
     def api_error(self, error):
         self.send_json(error.status, {"error": str(error)})
 
@@ -270,6 +308,10 @@ class HarborlineHandler(BaseHTTPRequestHandler):
         if parsed.path == "/healthz":
             self.send_json(200, {"ok": True})
             return
+        if parsed.path == "/auth/reset":
+            token = parse_qs(parsed.query).get("token", [""])[0]
+            self.send_reset_page(token)
+            return
         if parsed.path == "/api/auth/status":
             sid, session, is_new = self.get_session()
             self.send_json(200, {"authenticated": bool(session.get("authenticated"))}, sid=sid if is_new else None)
@@ -306,6 +348,63 @@ class HarborlineHandler(BaseHTTPRequestHandler):
         parsed = urlsplit(self.path)
         payload = self.read_json_body()
         sid, session, is_new = self.get_session()
+
+        if parsed.path == "/api/auth/reset/request":
+            email = str(payload.get("email", "")).strip().lower()
+            admin_email = env("HARBORLINE_ADMIN_EMAIL").lower()
+            if not admin_email or not secrets.compare_digest(email, admin_email):
+                self.send_json(200, {"ok": True})
+                return
+            smtp_host = env("SMTP_HOST")
+            smtp_port = env("SMTP_PORT", "587")
+            smtp_user = env("SMTP_USER")
+            smtp_password = env("SMTP_PASSWORD")
+            if not smtp_host or not smtp_user or not smtp_password:
+                raise AppError("Email reset is not configured. Set SMTP_HOST, SMTP_USER, and SMTP_PASSWORD in .env.", 503)
+            token = secrets.token_urlsafe(32)
+            with LOCK:
+                RESET_TOKENS[token] = {"email": admin_email, "expires": time.time() + 30 * 60}
+            base_url = self.public_base_url()
+            reset_url = f"{base_url}/auth/reset?token={quote(token)}"
+            message = EmailMessage()
+            message["Subject"] = "Reset your Harborline password"
+            message["From"] = smtp_user
+            message["To"] = admin_email
+            message.set_content(f"Use this link within 30 minutes to reset your Harborline password:\n\n{reset_url}\n")
+            try:
+                with smtplib.SMTP(smtp_host, int(smtp_port), timeout=20) as smtp:
+                    smtp.starttls()
+                    smtp.login(smtp_user, smtp_password)
+                    smtp.send_message(message)
+            except (smtplib.SMTPException, OSError, ValueError) as error:
+                LOG.error("Harborline reset email failed: %s", error)
+                raise AppError("Could not send the reset email. Check the SMTP configuration.", 502)
+            self.send_json(200, {"ok": True})
+            return
+
+        if parsed.path == "/api/auth/reset/confirm":
+            token = str(payload.get("token", ""))
+            password = str(payload.get("password", ""))
+            with LOCK:
+                record = RESET_TOKENS.pop(token, None)
+            if not record or record["expires"] <= time.time():
+                raise AppError("This reset link is invalid or has expired.", 400)
+            if len(password) < 16:
+                raise AppError("Use at least 16 characters for the new password.", 400)
+            os.environ["HARBORLINE_ADMIN_PASSWORD"] = password
+            env_path = ROOT / ".env"
+            lines = env_path.read_text(encoding="utf-8").splitlines() if env_path.exists() else []
+            updated = False
+            for index, line in enumerate(lines):
+                if line.strip().startswith("HARBORLINE_ADMIN_PASSWORD="):
+                    lines[index] = f"HARBORLINE_ADMIN_PASSWORD={password}"
+                    updated = True
+            if not updated:
+                lines.append(f"HARBORLINE_ADMIN_PASSWORD={password}")
+            env_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            os.chmod(env_path, 0o600)
+            self.send_json(200, {"ok": True})
+            return
 
         if parsed.path == "/api/auth/login":
             email = str(payload.get("email", "")).strip().lower()

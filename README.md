@@ -6,14 +6,15 @@ This folder contains the single-file Harborline interface and a Python standard-
 
 1. Copy `.env.example` to `.env`.
 2. Set `HARBORLINE_ADMIN_EMAIL` and a private `HARBORLINE_ADMIN_PASSWORD` of at least 16 characters.
-3. Add the credentials for the platforms you want to enable. Keep `.env` private.
-4. Start the server from this folder:
+3. For password-reset emails, set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER` to the Gmail address, and `SMTP_PASSWORD` to a Google App Password. Keep `.env` private.
+4. Add the credentials for the platforms you want to enable.
+5. Start the server from this folder:
 
    ```powershell
    python server.py
    ```
 
-5. Open `http://localhost:8000` and sign in with the configured admin email and password.
+6. Open `http://localhost:8000` and sign in with the configured admin email and password.
 
 The backend uses only Python's standard library. `PORT` is read from the environment for hosting platforms.
 

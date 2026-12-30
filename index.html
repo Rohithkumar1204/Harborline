@@ -786,7 +786,25 @@
     authForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (authMode === "reset") {
-        authMessage.textContent = "Password reset is unavailable in this demo; no email was sent.";
+        const submitButton = document.querySelector("#auth-submit");
+        submitButton.disabled = true;
+        authMessage.textContent = "Sending reset instructions…";
+        try {
+          const response = await fetch("/api/auth/reset/request", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: document.querySelector("#auth-email").value.trim() })
+          });
+          let result = {};
+          try { result = await response.json(); } catch { throw new Error("The backend returned an invalid response."); }
+          if (!response.ok) throw new Error(result.error || "Could not send reset instructions.");
+          authMessage.textContent = "If that email is registered, reset instructions were sent.";
+        } catch (error) {
+          authMessage.textContent = error instanceof Error ? error.message : String(error);
+        } finally {
+          submitButton.disabled = false;
+        }
       } else if (authMode === "create") {
         if (authPassword.value !== authConfirm.value) {
           authMessage.textContent = "The passwords do not match.";
