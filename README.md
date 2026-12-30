@@ -31,11 +31,11 @@ python -m unittest
 - **Instagram:** Use a professional Instagram account connected to a Facebook Page. Enable the Instagram publishing permissions and register `PUBLIC_BASE_URL/oauth/callback/instagram`. Publishing requires a publicly accessible HTTPS image URL. Meta may require app review and Page authorization.
 - **WhatsApp:** Configure WhatsApp Cloud API server-side values. Set the phone-number ID, access token, and an approved marketing template with one body-text placeholder (`{{1}}`). Only publish to a recipient who has opted in.
 
-The provider app must approve the requested permissions. OAuth callbacks must exactly match the callback URLs registered with each provider. For a hosted service, set `PUBLIC_BASE_URL` to its HTTPS origin and register those HTTPS callback URLs.
+The provider app must approve the requested permissions. OAuth callbacks must exactly match the callback URLs registered with each provider. Set `PUBLIC_BASE_URL` to the browser-facing HTTPS origin and register those HTTPS callback URLs.
 
 ## Deploy to Render
 
-The `render.yaml` blueprint starts this Python server and prompts for private credentials. Deploy the folder from a Git repository, then set `PUBLIC_BASE_URL` to the service's HTTPS URL and register the provider callback URLs shown above. The existing Render site is not changed by this local setup.
+The `render.yaml` blueprint starts this Python server and prompts for private credentials. For the Netlify frontend, the root `_redirects` file proxies API and OAuth routes to Render, and `PUBLIC_BASE_URL` must be the Netlify origin. If using Render directly, set it to the Render service's HTTPS origin. Register the provider callback URLs shown above.
 
 ## Current limits
 
