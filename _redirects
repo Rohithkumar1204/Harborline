@@ -1,0 +1,3 @@
+/api/* https://harborline-social-publishing.onrender.com/api/:splat 200
+/auth/reset https://harborline-social-publishing.onrender.com/auth/reset 200
+/oauth/* https://harborline-social-publishing.onrender.com/oauth/:splat 200
