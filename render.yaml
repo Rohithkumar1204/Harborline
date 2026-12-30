@@ -7,29 +7,7 @@ services:
     startCommand: python server.py
     healthCheckPath: /healthz
     envVars:
-      - key: PUBLIC_BASE_URL
-        sync: false
       - key: HARBORLINE_ADMIN_EMAIL
         sync: false
       - key: HARBORLINE_ADMIN_PASSWORD
         sync: false
-      - key: LINKEDIN_CLIENT_ID
-        sync: false
-      - key: LINKEDIN_CLIENT_SECRET
-        sync: false
-      - key: LINKEDIN_API_VERSION
-        value: "202611"
-      - key: META_APP_ID
-        sync: false
-      - key: META_APP_SECRET
-        sync: false
-      - key: META_GRAPH_VERSION
-        value: v27.0
-      - key: WHATSAPP_ACCESS_TOKEN
-        sync: false
-      - key: WHATSAPP_PHONE_NUMBER_ID
-        sync: false
-      - key: WHATSAPP_TEMPLATE_NAME
-        sync: false
-      - key: WHATSAPP_TEMPLATE_LANGUAGE
-        value: en_US
