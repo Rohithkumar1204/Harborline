@@ -2,6 +2,7 @@ services:
   - type: web
     name: harborline-social-publishing
     runtime: python
+    plan: free
     buildCommand: echo "Using Python standard library; no packages to install"
     startCommand: python server.py
     healthCheckPath: /healthz
