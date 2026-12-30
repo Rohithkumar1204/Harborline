@@ -7,6 +7,8 @@ services:
     startCommand: python server.py
     healthCheckPath: /healthz
     envVars:
+      - key: PUBLIC_BASE_URL
+        value: https://celadon-croissant-850237.netlify.app
       - key: HARBORLINE_ADMIN_EMAIL
         sync: false
       - key: HARBORLINE_ADMIN_PASSWORD
