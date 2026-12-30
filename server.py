@@ -174,7 +174,7 @@ class HarborlineHandler(BaseHTTPRequestHandler):
 
     def check_same_origin(self):
         origin = self.headers.get("Origin")
-        if not origin or origin.rstrip("/") != self.request_origin().rstrip("/"):
+        if not origin or origin.rstrip("/") not in (self.request_origin().rstrip("/"), env("PUBLIC_BASE_URL").rstrip("/")):
             raise AppError("Request origin was not accepted.", 403)
 
     def get_session(self):
