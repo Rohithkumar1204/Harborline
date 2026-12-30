@@ -772,7 +772,7 @@
       document.querySelector("#auth-confirm-field").hidden = mode !== "create";
       authPassword.required = mode !== "reset";
       authConfirm.required = mode === "create";
-      authPassword.autocomplete = mode === "create" ? "new-password" : "current-password";
+      authPassword.autocomplete = mode === "create" || mode === "reset" ? "new-password" : "current-password";
       document.querySelector("#auth-submit").textContent =
         mode === "reset" ? "Send Reset Instructions" :
         mode === "create" ? "Create Preview Account" :
@@ -798,7 +798,7 @@
           });
           let result = {};
           try { result = await response.json(); } catch { throw new Error("The backend returned an invalid response."); }
-          if (!response.ok) throw new Error(result.error || "Could not send reset instructions.");
+          if (!response.ok) throw new Error(result.error || `Reset request failed (HTTP ${response.status}).`);
           authMessage.textContent = "If that email is registered, reset instructions were sent.";
         } catch (error) {
           authMessage.textContent = error instanceof Error ? error.message : String(error);
