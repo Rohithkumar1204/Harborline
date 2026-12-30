@@ -768,8 +768,8 @@
         tab.classList.toggle("active", active);
         tab.setAttribute("aria-selected", String(active));
       });
-      document.querySelector("#auth-password-field").hidden = mode === "reset";
       document.querySelector("#auth-confirm-field").hidden = mode !== "create";
+      document.querySelector("#auth-password-field").hidden = mode === "reset";
       authPassword.required = mode !== "reset";
       authConfirm.required = mode === "create";
       authPassword.autocomplete = mode === "create" || mode === "reset" ? "new-password" : "current-password";
@@ -796,7 +796,7 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email: document.querySelector("#auth-email").value.trim() })
           });
-          let result = {};
+          let result;
           try { result = await response.json(); } catch { throw new Error("The backend returned an invalid response."); }
           if (!response.ok) throw new Error(result.error || `Reset request failed (HTTP ${response.status}).`);
           authMessage.textContent = "If that email is registered, reset instructions were sent.";
