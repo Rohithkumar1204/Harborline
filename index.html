@@ -1,0 +1,2115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Harborline — Fleet Operations</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #192334;
+      --muted: #758196;
+      --line: #e8edf4;
+      --paper: #ffffff;
+      --canvas: #f5f7fb;
+      --blue: #536de8;
+      --blue-dark: #4059d2;
+      --teal: #09b9ce;
+      --green: #2caa7b;
+      --amber: #e8a33d;
+      --shadow: 0 10px 30px rgba(34, 51, 84, .055);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: var(--canvas); color: var(--ink); }
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid rgba(83, 109, 232, .25);
+      outline-offset: 2px;
+    }
+
+    .auth-screen { display: grid; min-height: 100vh; place-items: center; padding: 24px; background: radial-gradient(ellipse at 50% 0%, #fff 0%, #f6f8fc 63%, #f2f5fa 100%); }
+    .auth-screen[hidden], .app[hidden] { display: none; }
+    .auth-card { width: min(560px, 100%); padding: 30px; border: 1px solid #e8edf4; border-radius: 19px; background: white; box-shadow: 0 16px 45px rgba(34, 51, 84, .09); }
+    .auth-brand { display: flex; align-items: center; gap: 13px; margin-bottom: 25px; }
+    .auth-brand-mark { display: grid; width: 50px; height: 50px; place-items: center; border-radius: 15px; background: #eff2ff; color: var(--blue); font-size: 25px; }
+    .auth-brand h1 { margin: 0; font-size: 21px; font-weight: 720; letter-spacing: -.04em; }
+    .auth-brand p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .auth-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 22px; padding: 4px; border-radius: 9px; background: #f2f4f8; }
+    .auth-tab { min-height: 35px; border: 0; border-radius: 7px; background: transparent; color: #647187; cursor: pointer; font-size: 11px; font-weight: 650; }
+    .auth-tab.active { background: var(--blue); color: white; box-shadow: 0 3px 8px rgba(83, 109, 232, .22); }
+    .auth-field { display: grid; gap: 7px; margin: 14px 0; }
+    .auth-field[hidden] { display: none; }
+    .auth-field label { color: #455267; font-size: 11px; font-weight: 650; }
+    .auth-field input { min-height: 44px; padding: 10px 12px; border: 1px solid #dce3ec; border-radius: 8px; background: #fff; color: var(--ink); font-size: 12px; }
+    .auth-submit { width: 100%; min-height: 46px; margin-top: 6px; border: 0; border-radius: 8px; background: var(--teal); color: #12303b; cursor: pointer; font-size: 12px; font-weight: 750; transition: filter .15s ease, transform .15s ease; }
+    .auth-submit:hover { transform: translateY(-1px); filter: brightness(.97); }
+    .auth-message { min-height: 15px; margin: 11px 0 0; color: #a36536; font-size: 10px; line-height: 1.5; }
+    .auth-footer { margin: 17px 0 0; color: #9aa4b3; font-size: 9px; text-align: center; }
+
+    .app { min-height: 100vh; }
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 4;
+      display: flex;
+      width: 252px;
+      flex-direction: column;
+      padding: 25px 16px 16px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border-right: 1px solid var(--line);
+      background: var(--paper);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 2px 10px 28px; }
+    .brand-mark {
+      display: grid;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      border-radius: 13px;
+      background: linear-gradient(145deg, #6179f0, #465ed8);
+      box-shadow: 0 7px 15px rgba(83, 109, 232, .2);
+      color: white;
+      font-size: 20px;
+      font-weight: 750;
+    }
+    .brand-copy strong { display: block; letter-spacing: .09em; font-size: 12px; }
+    .brand-copy span { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .nav-group { margin: 7px 0 18px; }
+    .nav-label { padding: 0 11px 8px; color: #a0a9b8; font-size: 10px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    .nav-link {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      gap: 11px;
+      margin: 2px 0;
+      padding: 10px 11px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: #69768a;
+      cursor: pointer;
+      font-size: 12px;
+      text-align: left;
+      transition: background .15s ease, color .15s ease;
+    }
+    .nav-link:hover { background: #f5f7fc; color: var(--ink); }
+    .nav-link.active { background: #eef1ff; color: var(--blue-dark); font-weight: 700; }
+    .nav-icon { display: grid; width: 19px; place-items: center; color: currentColor; font-size: 16px; }
+    .nav-count {
+      margin-left: auto;
+      padding: 2px 7px;
+      border-radius: 20px;
+      background: #f0f3f8;
+      color: #77849a;
+      font-size: 10px;
+    }
+    .sidebar-spacer { flex: 1; }
+    .sidebar-note {
+      margin: 5px 3px 15px;
+      padding: 13px;
+      border: 1px solid #e9edfb;
+      border-radius: 12px;
+      background: linear-gradient(140deg, #f7f8ff, #f2fbfc);
+    }
+    .sidebar-note .note-icon { color: var(--blue); font-size: 17px; }
+    .sidebar-note strong { display: block; margin: 7px 0 4px; font-size: 11px; }
+    .sidebar-note p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.55; }
+    .profile {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 8px 5px;
+      border-top: 1px solid var(--line);
+    }
+    .avatar { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 50%; background: #eaf0ff; color: var(--blue-dark); font-size: 11px; font-weight: 750; }
+    .profile-copy { min-width: 0; flex: 1; }
+    .profile-copy strong, .profile-copy span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .profile-copy strong { font-size: 11px; }
+    .profile-copy span { margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .more-button { border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+    .profile-menu { position: absolute; right: 3px; bottom: 55px; z-index: 5; width: 178px; padding: 5px; border: 1px solid var(--line); border-radius: 10px; background: white; box-shadow: 0 10px 28px rgba(34, 51, 84, .14); }
+    .profile-menu[hidden] { display: none; }
+    .profile-menu button { width: 100%; padding: 9px 10px; border: 0; border-radius: 7px; background: white; color: #59667a; cursor: pointer; font-size: 11px; text-align: left; }
+    .profile-menu button:hover { background: #f4f6fb; color: var(--blue-dark); }
+
+    .main { min-height: 100vh; margin-left: 252px; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      display: flex;
+      height: 65px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 34px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, .92);
+      backdrop-filter: blur(14px);
+    }
+    .breadcrumb { color: #8994a6; font-size: 11px; }
+    .breadcrumb strong { color: #455267; font-weight: 650; }
+    .top-actions { display: flex; align-items: center; gap: 12px; }
+    .search-wrap { position: relative; }
+    .search-icon { position: absolute; top: 8px; left: 11px; color: #99a4b5; font-size: 15px; }
+    .search {
+      width: 202px;
+      padding: 9px 12px 9px 32px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fafbfe;
+      color: var(--ink);
+      font-size: 11px;
+    }
+    .icon-button {
+      position: relative;
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: white;
+      color: #758196;
+      cursor: pointer;
+      font-size: 15px;
+    }
+    .notification-dot { position: absolute; top: 7px; right: 7px; width: 6px; height: 6px; border: 1.5px solid white; border-radius: 50%; background: #ef7885; }
+    .notification-wrap { position: relative; }
+    .notification-panel { position: absolute; top: calc(100% + 10px); right: 0; z-index: 6; width: min(330px, calc(100vw - 24px)); padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: white; box-shadow: 0 12px 30px rgba(34, 51, 84, .16); }
+    .notification-panel[hidden] { display: none; }
+    .notification-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid #f0f2f6; }
+    .notification-panel-head strong { display: block; color: var(--ink); font-size: 12px; }
+    .notification-panel-head span { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .notification-close { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 17px; line-height: 1; }
+    .notification-list { display: grid; gap: 2px; margin: 0; padding: 5px 0; list-style: none; }
+    .notification-item { padding: 9px 0; border-bottom: 1px solid #f0f2f6; }
+    .notification-item strong { display: block; color: #465367; font-size: 10px; }
+    .notification-item p { margin: 4px 0 6px; color: #8994a6; font-size: 10px; line-height: 1.45; }
+    .notification-item button, .notification-read-all { padding: 0; border: 0; background: transparent; color: var(--blue-dark); cursor: pointer; font-size: 10px; font-weight: 650; }
+    .notification-read-all { margin-top: 9px; }
+    .page { max-width: 1510px; margin: 0 auto; padding: 29px 34px 42px; }
+    .welcome { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
+    .eyebrow { margin: 0 0 8px; color: #8994a6; font-size: 10px; font-weight: 750; letter-spacing: .11em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(23px, 2.2vw, 29px); font-weight: 690; letter-spacing: -.045em; }
+    .subtitle { margin: 7px 0 0; color: var(--muted); font-size: 12px; }
+    .welcome-actions { display: flex; gap: 9px; }
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 36px;
+      padding: 0 13px;
+      border: 1px solid #e3e8f0;
+      border-radius: 8px;
+      background: white;
+      color: #536176;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 650;
+      transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+    }
+    .button:hover { transform: translateY(-1px); box-shadow: 0 5px 12px rgba(34, 51, 84, .08); }
+    .button.primary { border-color: transparent; background: linear-gradient(100deg, var(--blue), #4d7be7); color: white; box-shadow: 0 5px 12px rgba(83, 109, 232, .16); }
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .card { min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: var(--shadow); }
+    .metric { padding: 16px 17px 15px; }
+    .metric-top { display: flex; align-items: center; justify-content: space-between; color: #7e8a9d; font-size: 11px; }
+    .metric-icon { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 9px; background: #f0f3ff; color: var(--blue); font-size: 15px; }
+    .metric:nth-child(2) .metric-icon { background: #eaf9f7; color: #20a889; }
+    .metric:nth-child(3) .metric-icon { background: #fff5e8; color: #dd9b36; }
+    .metric:nth-child(4) .metric-icon { background: #fff0f2; color: #d76e7c; }
+    .metric-value { margin: 11px 0 5px; font-size: 25px; font-weight: 680; letter-spacing: -.045em; }
+    .metric-foot { color: #8792a3; font-size: 10px; }
+    .trend { margin-right: 4px; color: var(--green); font-weight: 700; }
+    .trend.warn { color: #d79332; }
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(285px, .9fr); gap: 15px; margin-bottom: 15px; }
+    .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; padding: 17px 18px 12px; }
+    .panel-head h2 { margin: 0; font-size: 13px; font-weight: 680; letter-spacing: -.015em; }
+    .panel-head p { margin: 5px 0 0; color: var(--muted); font-size: 10px; }
+    .small-button { padding: 6px 9px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: #6b778a; cursor: pointer; font-size: 10px; }
+    .map-frame { position: relative; height: 270px; overflow: hidden; margin: 0 13px 13px; border: 1px solid #e5edf3; border-radius: 9px; background: #eaf4f7; }
+    .map-frame::before, .map-frame::after { position: absolute; z-index: 0; border: 1px solid rgba(139, 178, 193, .19); border-radius: 50%; content: ""; pointer-events: none; }
+    .map-frame::before { inset: 13% 19%; }
+    .map-frame::after { inset: 28% 7%; }
+    .map-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .map-grid { stroke: #cfe1e7; stroke-width: .65; opacity: .55; }
+    .land { fill: #d5e5dd; stroke: #c0d8cf; stroke-width: 1; }
+    .route { fill: none; stroke: #566fe5; stroke-width: 2.5; stroke-dasharray: 5 5; }
+    .route-secondary { fill: none; stroke: #1caebf; stroke-width: 2; stroke-dasharray: 4 6; opacity: .85; }
+    .map-caption { position: absolute; z-index: 1; color: #758996; font-size: 9px; font-weight: 650; letter-spacing: .04em; }
+    .ocean-label { position: absolute; top: 48%; left: 40%; color: #9ab5c0; font-size: 9px; letter-spacing: .12em; }
+    .port-label { position: absolute; z-index: 1; padding: 4px 7px; border: 1px solid rgba(220, 231, 238, .9); border-radius: 6px; background: rgba(255,255,255,.9); color: #546476; font-size: 9px; box-shadow: 0 2px 8px rgba(54, 78, 95, .08); }
+    .port-label.halifax { left: 32%; top: 45%; }
+    .port-label.rotterdam { left: 64%; top: 31%; }
+    .port-label.lisbon { left: 60%; top: 61%; }
+    .vessel-marker { position: absolute; z-index: 2; display: grid; width: 23px; height: 23px; place-items: center; border: 3px solid #fff; border-radius: 50%; background: var(--blue); color: white; box-shadow: 0 2px 8px rgba(54, 75, 175, .3); font-size: 10px; }
+    .vessel-marker.one { left: 48%; top: 36%; }
+    .vessel-marker.two { left: 62%; top: 52%; background: var(--teal); }
+    .vessel-marker.three { left: 66%; top: 27%; background: #eba94d; }
+    .map-overlay { position: absolute; z-index: 2; top: 12px; left: 12px; display: flex; align-items: center; gap: 6px; padding: 6px 9px; border: 1px solid rgba(224, 233, 239, .9); border-radius: 7px; background: rgba(255,255,255,.92); color: #637387; font-size: 9px; }
+    .map-overlay .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #e3a33f; }
+    .map-controls { position: absolute; z-index: 2; right: 11px; bottom: 11px; display: grid; overflow: hidden; border: 1px solid #dbe5eb; border-radius: 7px; background: white; }
+    .map-controls button { width: 29px; height: 27px; border: 0; background: white; color: #6e7e8d; cursor: pointer; }
+    .map-controls button + button { border-top: 1px solid var(--line); }
+    .map-legend { display: flex; gap: 13px; padding: 0 18px 15px; color: #8490a0; font-size: 9px; }
+    .legend-dot { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--blue); vertical-align: 1px; }
+    .legend-dot.teal { background: var(--teal); }
+    .legend-dot.amber { background: #eba94d; }
+    .activity-list { padding: 0 17px 10px; }
+    .activity-item { display: grid; grid-template-columns: 29px minmax(0,1fr) auto; align-items: center; gap: 9px; padding: 11px 0; border-top: 1px solid #f0f2f6; }
+    .activity-icon { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 8px; background: #f0f3ff; color: var(--blue); font-size: 12px; }
+    .activity-item:nth-child(2) .activity-icon { background: #fff6e8; color: #d89b3c; }
+    .activity-item:nth-child(3) .activity-icon { background: #eaf9f7; color: #27a78c; }
+    .activity-item:nth-child(4) .activity-icon { background: #f4efff; color: #886bd1; }
+    .activity-copy strong { display: block; overflow: hidden; color: #4a586b; font-size: 10px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .activity-copy span { display: block; margin-top: 4px; overflow: hidden; color: #909bad; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+    .activity-time { align-self: start; padding-top: 2px; color: #a0a9b7; font-size: 9px; white-space: nowrap; }
+    .lower-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(285px, .9fr); gap: 15px; }
+    .table-wrap { overflow-x: auto; padding: 0 16px 10px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
+    th { padding: 8px 10px; border-bottom: 1px solid var(--line); color: #9aa4b3; font-size: 9px; font-weight: 650; }
+    td { padding: 11px 10px; border-bottom: 1px solid #f0f2f6; color: #647186; font-size: 10px; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .vessel-name { display: flex; align-items: center; gap: 8px; color: #3f4c60; font-weight: 650; }
+    .ship-icon { display: grid; width: 25px; height: 25px; place-items: center; border-radius: 7px; background: #f0f3ff; color: var(--blue); }
+    .progress-cell { display: flex; align-items: center; gap: 7px; }
+    .progress { width: 55px; height: 5px; overflow: hidden; border-radius: 9px; background: #edf0f5; }
+    .progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #6679e9, #37bdc3); }
+    .status { display: inline-flex; align-items: center; gap: 5px; padding: 5px 7px; border-radius: 20px; background: #eef8f4; color: #359575; font-size: 9px; }
+    .status::before { width: 5px; height: 5px; border-radius: 50%; background: currentColor; content: ""; }
+    .status.approaching { background: #fff7e9; color: #bd8737; }
+    .status.arrival { background: #eff3ff; color: #6376d5; }
+    .performance { padding: 0 18px 17px; }
+    .performance-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .performance-head span { color: #8b96a6; font-size: 10px; }
+    .performance-head select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; background: white; color: #687589; font-size: 9px; }
+    .perf-row { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 7px; color: #657287; font-size: 10px; }
+    .perf-row strong { color: #354258; font-size: 10px; }
+    .perf-bar { height: 6px; overflow: hidden; border-radius: 10px; background: #eff2f7; }
+    .perf-bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #6d7fee, #36bdc2); }
+    .module-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+    .module-layout[hidden] { display: none; }
+    .module-layout > .wide { grid-column: 1 / -1; }
+    .module-card { padding-bottom: 14px; }
+    .module-list { padding: 0 18px; }
+    .module-item { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 13px 0; border-top: 1px solid #f0f2f6; }
+    .module-item:first-child { border-top: 0; }
+    .module-item strong { display: block; color: #465367; font-size: 11px; font-weight: 650; }
+    .module-item p, .module-item span.detail { display: block; margin: 5px 0 0; color: #8994a6; font-size: 10px; line-height: 1.5; }
+    .module-item .button { flex: 0 0 auto; }
+    .weather-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+    .weather-update-time { color: #8994a6; font-size: 9px; white-space: nowrap; }
+    .weather-location { align-items: flex-start; }
+    .weather-attribution { margin: 10px 18px 0; color: #8994a6; font-size: 9px; line-height: 1.5; }
+    .weather-attribution a { color: var(--blue-dark); }
+    .weather-chart { margin: 12px 18px 0; padding: 13px; border: 1px solid #edf0f5; border-radius: 9px; background: #fbfcff; }
+    .weather-chart h3 { margin: 0 0 12px; color: #465367; font-size: 11px; }
+    .weather-chart-rows { display: grid; gap: 10px; }
+    .weather-chart-row { display: grid; grid-template-columns: 112px minmax(50px, 1fr) 68px; align-items: center; gap: 9px; color: #69768a; font-size: 10px; }
+    .weather-chart-track { height: 8px; overflow: hidden; border-radius: 8px; background: #edf0f5; }
+    .weather-chart-track span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #6d7fee, #36bdc2); transition: width .25s ease; }
+    .weather-chart-row strong { color: #465367; font-size: 10px; text-align: right; }
+    .weather-chart-note { margin: 9px 0 0; color: #8994a6; font-size: 9px; }
+    .module-table { padding: 0 16px; }
+    .module-table table { min-width: 520px; }
+    .module-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 0 18px 14px; }
+    .summary-box { padding: 13px; border: 1px solid #edf0f5; border-radius: 9px; background: #fbfcff; }
+    .summary-box span { display: block; color: #8792a3; font-size: 9px; }
+    .summary-box strong { display: block; margin-top: 7px; color: #3e4c60; font-size: 16px; }
+    .module-callout { margin: 0 18px 14px; padding: 13px; border: 1px solid #e5ebfc; border-radius: 9px; background: #f7f8ff; color: #657287; font-size: 10px; line-height: 1.65; }
+    .module-callout strong { color: #4659bd; }
+    .agent-chat { display: flex; min-height: 470px; flex-direction: column; }
+    .agent-offline { margin: 0 18px 12px; padding: 9px 11px; border: 1px solid #e5ebfc; border-radius: 8px; background: #f7f8ff; color: #69768a; font-size: 10px; }
+    .agent-messages { display: flex; min-height: 240px; max-height: 390px; flex: 1; flex-direction: column; gap: 10px; overflow-y: auto; padding: 18px; border-top: 1px solid #f0f2f6; border-bottom: 1px solid #f0f2f6; background: #fbfcff; }
+    .agent-message { width: fit-content; max-width: 84%; padding: 10px 12px; border: 1px solid #e9edf5; border-radius: 11px 11px 11px 3px; background: white; color: #5d6a7f; font-size: 11px; line-height: 1.55; }
+    .agent-message.user { align-self: flex-end; border-color: #e4e9ff; border-radius: 11px 11px 3px 11px; background: #eef1ff; color: #4758ac; }
+    .agent-message strong { display: block; margin-bottom: 4px; color: #465367; font-size: 9px; }
+    .agent-composer { display: flex; gap: 8px; padding: 13px 18px 10px; }
+    .agent-composer input { min-width: 0; flex: 1; padding: 10px 12px; border: 1px solid #e2e7ef; border-radius: 8px; background: #fff; color: var(--ink); font-size: 11px; }
+    .agent-shortcuts { display: flex; flex-wrap: wrap; gap: 7px; padding: 0 18px 16px; }
+    .agent-shortcut { padding: 7px 9px; border: 1px solid var(--line); border-radius: 20px; background: #fff; color: #69768a; cursor: pointer; font-size: 9px; }
+    .agent-shortcut:hover { border-color: #cbd4ff; color: var(--blue-dark); }
+    .agent-chart { width: min(440px, 84%); padding: 11px 13px; border: 1px solid #e9edf5; border-radius: 10px; background: white; }
+    .agent-chart-title { display: block; margin-bottom: 11px; color: #465367; font-size: 10px; }
+    .agent-chart-row { display: grid; grid-template-columns: 115px minmax(45px, 1fr) 44px; align-items: center; gap: 8px; margin-top: 8px; color: #69768a; font-size: 9px; }
+    .agent-chart-track { height: 7px; overflow: hidden; border-radius: 8px; background: #edf0f5; }
+    .agent-chart-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #6d7fee, #36bdc2); }
+    .agent-chart-row strong { color: #465367; font-size: 9px; text-align: right; }
+    .charge-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 18px 14px; padding: 13px; border: 1px solid #edf0f5; border-radius: 9px; background: #fbfcff; }
+    .charge-summary span { color: #8792a3; font-size: 10px; }
+    .charge-summary strong { display: block; margin-top: 5px; color: #3e4c60; font-size: 19px; }
+    .charge-form { display: grid; grid-template-columns: minmax(0, 1fr) 180px auto; align-items: end; gap: 10px; padding: 0 18px 14px; }
+    .charge-form .field { margin: 0; }
+    .charge-form .button { min-height: 37px; white-space: nowrap; }
+    .inventory-form { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(100px, .7fr) minmax(120px, 1fr) 110px auto; align-items: end; gap: 10px; padding: 0 18px 15px; }
+    .inventory-form .field { margin: 0; }
+    .inventory-form .field > span { color: #637086; font-size: 10px; font-weight: 650; }
+    .inventory-form input { width: 100%; padding: 10px 11px; border: 1px solid #e2e7ef; border-radius: 8px; background: #fcfdff; color: var(--ink); font: inherit; font-size: 11px; }
+    .inventory-form .button { min-height: 37px; white-space: nowrap; }
+    .inventory-stock-controls { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+    .inventory-stock-controls strong { min-width: 25px; color: #465367; text-align: center; }
+    .inventory-stock-controls button { min-width: 27px; min-height: 27px; padding: 0 7px; }
+    .marketing-form { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 12px; padding: 0 18px 15px; }
+    .marketing-form .field { margin: 0; }
+    .marketing-form [hidden] { display: none; }
+    .marketing-form .field > span { color: #637086; font-size: 10px; font-weight: 650; }
+    .marketing-form .marketing-copy-field > .marketing-character-count { color: #8994a6; font-weight: 400; }
+    .marketing-form .marketing-copy-field, .marketing-actions { grid-column: 1 / -1; }
+    .marketing-form input, .marketing-form select, .marketing-form textarea { width: 100%; padding: 10px 11px; border: 1px solid #e2e7ef; border-radius: 8px; background: #fcfdff; color: var(--ink); font: inherit; font-size: 11px; }
+    .marketing-form textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
+    .marketing-integration-panel { margin: 0 18px 14px; padding: 13px; border: 1px solid #edf0f5; border-radius: 9px; background: #fbfcff; }
+    .marketing-integration-panel h3 { margin: 0; color: #465367; font-size: 11px; }
+    .marketing-integration-panel p { margin: 7px 0 10px; color: #69768a; font-size: 10px; line-height: 1.5; }
+    .marketing-connect-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .marketing-connect-actions button:disabled { cursor: not-allowed; opacity: .55; }
+    .marketing-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .marketing-character-count { color: #8994a6; font-size: 10px; }
+    .marketing-opt-in { grid-column: 1 / -1; display: flex; align-items: flex-start; gap: 8px; color: #69768a; font-size: 10px; line-height: 1.5; }
+    .marketing-opt-in input { width: auto; margin: 1px 0 0; }
+    .marketing-draft { align-items: flex-start; }
+    .marketing-draft > div:first-child { min-width: 0; flex: 1; }
+    .marketing-draft-actions { display: flex; flex: 0 0 auto; gap: 7px; }
+    .marketing-draft-actions button:disabled { cursor: not-allowed; opacity: .55; }
+    .marketing-draft-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .marketing-empty { margin: 0; padding: 14px 18px; color: #8994a6; font-size: 10px; }
+    .footer-note { margin-top: 19px; color: #9aa4b3; font-size: 9px; text-align: center; }
+    .whatsapp-button { position: fixed; right: 22px; bottom: 20px; z-index: 7; display: inline-flex; min-height: 44px; align-items: center; gap: 8px; padding: 0 19px; border: 0; border-radius: 24px; background: #20c66a; box-shadow: 0 7px 18px rgba(22, 140, 76, .22); color: #062715; cursor: pointer; font-size: 12px; font-weight: 750; text-decoration: none; }
+    .whatsapp-button:hover { background: #1dbb62; transform: translateY(-1px); }
+    .back-to-top { position: fixed; right: 22px; bottom: 78px; z-index: 6; width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 50%; background: white; color: var(--blue-dark); box-shadow: 0 5px 16px rgba(34, 51, 84, .12); cursor: pointer; font-size: 17px; }
+    .back-to-top[hidden] { display: none; }
+    .toast {
+      position: fixed;
+      left: 22px;
+      bottom: 78px;
+      z-index: 10;
+      max-width: min(360px, calc(100vw - 32px));
+      padding: 12px 15px;
+      transform: translateY(15px);
+      border: 1px solid #e6ebf3;
+      border-radius: 10px;
+      background: white;
+      box-shadow: 0 12px 35px rgba(34, 51, 84, .15);
+      color: #536176;
+      font-size: 11px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s, transform .2s;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .dialog-backdrop { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; padding: 18px; background: rgba(28, 39, 59, .28); }
+    .dialog-backdrop[hidden] { display: none; }
+    .dialog { width: min(440px, 100%); padding: 23px; border: 1px solid #edf0f5; border-radius: 15px; background: white; box-shadow: 0 24px 65px rgba(35, 49, 75, .18); }
+    .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; margin-bottom: 18px; }
+    .dialog-head h2 { margin: 0; font-size: 17px; }
+    .dialog-head p { margin: 6px 0 0; color: var(--muted); font-size: 11px; }
+    .close-dialog { width: 29px; height: 29px; border: 1px solid var(--line); border-radius: 7px; background: white; color: #7c8798; cursor: pointer; }
+    .field { display: grid; gap: 6px; margin: 13px 0; }
+    .field label { color: #637086; font-size: 10px; font-weight: 650; }
+    .field input, .field select { width: 100%; padding: 10px 11px; border: 1px solid #e2e7ef; border-radius: 8px; background: #fcfdff; color: var(--ink); font-size: 11px; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 19px; }
+
+    @media (max-width: 1100px) {
+      .sidebar { width: 218px; }
+      .main { margin-left: 218px; }
+      .page { padding-right: 22px; padding-left: 22px; }
+      .topbar { padding: 0 22px; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .content-grid, .lower-grid { grid-template-columns: minmax(0, 1.25fr) minmax(260px, .85fr); }
+    }
+    @media (max-width: 780px) {
+      .sidebar { position: sticky; top: 0; width: 100%; height: auto; padding: 10px 13px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .brand { padding: 0 2px 10px; }
+      .brand-mark { width: 34px; height: 34px; border-radius: 10px; }
+      nav { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; }
+      nav::-webkit-scrollbar { display: none; }
+      .nav-group { display: contents; }
+      .nav-label, .sidebar-spacer, .sidebar-note, .profile { display: none; }
+      .nav-link { flex: 0 0 auto; width: auto; margin: 0; padding: 8px 10px; white-space: nowrap; }
+      .main { margin-left: 0; }
+      .topbar { position: static; height: 54px; padding: 0 15px; }
+      .search { width: min(28vw, 190px); }
+      .page { padding: 22px 15px 30px; }
+      .content-grid, .lower-grid { grid-template-columns: 1fr; }
+      .module-layout { grid-template-columns: 1fr; }
+      .module-layout > .wide { grid-column: auto; }
+      .map-frame { height: 240px; }
+      .welcome { align-items: flex-start; flex-direction: column; }
+      .welcome-actions { width: 100%; }
+      .welcome-actions .button { flex: 1; }
+      .charge-form { grid-template-columns: 1fr; }
+      .charge-form .button { justify-self: start; }
+      .inventory-form { grid-template-columns: 1fr 1fr; }
+      .inventory-form .button { justify-self: start; }
+      .marketing-form { grid-template-columns: 1fr; }
+      .marketing-form .marketing-copy-field, .marketing-actions { grid-column: 1; }
+      .marketing-opt-in { grid-column: 1; }
+    }
+    @media (max-width: 480px) {
+      .auth-screen { padding: 14px; }
+      .auth-card { padding: 22px 18px; }
+      .metrics { gap: 9px; }
+      .metric { padding: 12px; }
+      .metric-top { gap: 6px; font-size: 10px; }
+      .metric-icon { width: 26px; height: 26px; }
+      .metric-value { font-size: 21px; }
+      .top-actions { gap: 7px; }
+      .breadcrumb { font-size: 10px; }
+      .search { width: min(21vw, 110px); }
+      .notification-panel { position: fixed; top: 72px; right: 12px; }
+      .page { padding-right: 11px; padding-left: 11px; }
+      .panel-head { padding-right: 13px; padding-left: 13px; }
+      .map-frame { height: 210px; margin-right: 9px; margin-left: 9px; }
+      .map-legend { padding-right: 12px; padding-left: 12px; }
+      .module-summary { grid-template-columns: 1fr; }
+      .charge-form { grid-template-columns: 1fr; }
+      .charge-form .button { justify-self: start; }
+      .inventory-form { grid-template-columns: 1fr; }
+      .inventory-stock-controls { justify-content: flex-start; }
+      .whatsapp-button { right: 12px; bottom: 12px; min-height: 40px; padding: 0 14px; font-size: 11px; }
+      .back-to-top { right: 12px; bottom: 68px; }
+      .toast { right: 12px; bottom: 68px; left: 12px; max-width: none; }
+      .agent-composer { padding-right: 12px; padding-left: 12px; }
+      .agent-shortcuts { padding-right: 12px; padding-left: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-screen" id="auth-screen">
+    <section class="auth-card" aria-labelledby="auth-title">
+      <div class="auth-brand">
+        <div class="auth-brand-mark" aria-hidden="true">⚓</div>
+        <div><h1 id="auth-title">Harborline</h1><p>Fleet Operations Workspace</p></div>
+      </div>
+      <div class="auth-tabs" role="tablist" aria-label="Account access">
+        <button class="auth-tab active" type="button" role="tab" aria-selected="true" data-auth-mode="signin">Sign In</button>
+        <button class="auth-tab" type="button" role="tab" aria-selected="false" data-auth-mode="create">Create Account</button>
+        <button class="auth-tab" type="button" role="tab" aria-selected="false" data-auth-mode="reset">Reset Password</button>
+      </div>
+      <form id="auth-form">
+        <div class="auth-field">
+          <label for="auth-email">Work Email</label>
+          <input id="auth-email" name="email" type="email" autocomplete="email" placeholder="name@company.com" required>
+        </div>
+        <div class="auth-field" id="auth-password-field">
+          <label for="auth-password">Password</label>
+          <input id="auth-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+        </div>
+        <div class="auth-field" id="auth-confirm-field" hidden>
+          <label for="auth-confirm">Confirm Password</label>
+          <input id="auth-confirm" name="confirm" type="password" autocomplete="new-password" placeholder="Re-enter your password">
+        </div>
+        <button class="auth-submit" id="auth-submit" type="submit">♙ &nbsp; Sign In to Workspace</button>
+        <p class="auth-message" id="auth-message" role="status" aria-live="polite"></p>
+      </form>
+      <p class="auth-footer">Harborline Fleet Intelligence · Standalone preview</p>
+    </section>
+  </div>
+
+  <div class="app" hidden>
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">H</div>
+        <div class="brand-copy"><strong>HARBORLINE</strong><span>Fleet intelligence</span></div>
+      </div>
+
+      <nav>
+        <div class="nav-group">
+          <div class="nav-label">Operations</div>
+          <button class="nav-link active" data-section="Fleet overview"><span class="nav-icon">◫</span>Fleet overview</button>
+          <button class="nav-link" data-section="Voyage planner"><span class="nav-icon">⌁</span>Voyage planner</button>
+          <button class="nav-link" data-section="Vessels"><span class="nav-icon">♧</span>Vessels <span class="nav-count">12</span></button>
+          <button class="nav-link" data-section="Ports & routes"><span class="nav-icon">⚓</span>Ports &amp; routes</button>
+          <button class="nav-link" data-section="Crew roster"><span class="nav-icon">♙</span>Crew roster</button>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">Intelligence</div>
+          <button class="nav-link" data-section="Weather watch"><span class="nav-icon">◌</span>Weather watch <span class="nav-count">3</span></button>
+          <button class="nav-link" data-section="Maintenance"><span class="nav-icon">⌕</span>Maintenance</button>
+          <button class="nav-link" data-section="Reports"><span class="nav-icon">▤</span>Reports</button>
+          <button class="nav-link" data-section="Charges"><span class="nav-icon">¤</span>Charges</button>
+          <button class="nav-link" data-section="AI Agent"><span class="nav-icon">✧</span>AI Agent</button>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">Workspace</div>
+          <button class="nav-link" data-section="WhatsApp &amp; CSV"><span class="nav-icon">◉</span>WhatsApp &amp; CSV</button>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">More NavisOS options</div>
+          <button class="nav-link" data-section="Social &amp; Marketing"><span class="nav-icon">◎</span>Social &amp; Marketing</button>
+          <button class="nav-link" data-section="Products &amp; Inventory"><span class="nav-icon">▦</span>Products &amp; Inventory</button>
+          <button class="nav-link" data-section="Orders &amp; Finance"><span class="nav-icon">¤</span>Orders &amp; Finance</button>
+          <button class="nav-link" data-section="AI Workforce"><span class="nav-icon">✧</span>AI Workforce</button>
+          <button class="nav-link" data-section="Visual Flow Editor"><span class="nav-icon">⌁</span>Visual Flow Editor</button>
+          <button class="nav-link" data-section="Tasks &amp; Timeline"><span class="nav-icon">◷</span>Tasks &amp; Timeline</button>
+          <button class="nav-link" data-section="Analytics &amp; Costs"><span class="nav-icon">▥</span>Analytics &amp; Costs</button>
+          <button class="nav-link" data-section="Billing &amp; ROI"><span class="nav-icon">¤</span>Billing &amp; ROI</button>
+          <button class="nav-link" data-section="Integration Hub"><span class="nav-icon">⤢</span>Integration Hub</button>
+          <button class="nav-link" data-section="Marine Ops &amp; Vessels"><span class="nav-icon">⚓</span>Marine Ops &amp; Vessels</button>
+          <button class="nav-link" data-section="Team"><span class="nav-icon">♧</span>Team</button>
+        </div>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-note">
+        <span class="note-icon" aria-hidden="true">✧</span>
+        <strong>Your fleet, in focus</strong>
+        <p>Review routes, vessel activity, and operational signals in one place.</p>
+      </div>
+      <div class="profile">
+        <div class="avatar" aria-hidden="true">AM</div>
+        <div class="profile-copy"><strong>Alex Morgan</strong><span>Fleet manager</span></div>
+        <button class="more-button" id="profile-menu-button" aria-label="Profile options" aria-expanded="false">···</button>
+        <div class="profile-menu" id="profile-menu" hidden>
+          <button type="button" id="profile-menu-edit">Edit profile</button>
+          <button type="button" id="profile-menu-signout">Sign out</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumb">Harborline <span aria-hidden="true">/</span> <strong id="breadcrumb-section">Fleet overview</strong></div>
+        <div class="top-actions">
+          <label class="search-wrap">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input class="search" id="vessel-search" type="search" placeholder="Search vessels..." aria-label="Search vessels">
+          </label>
+          <div class="notification-wrap">
+            <button class="icon-button" id="notification-button" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" aria-controls="notification-panel">♧<span class="notification-dot" id="notification-dot"></span></button>
+            <section class="notification-panel" id="notification-panel" aria-label="Notifications" hidden>
+              <div class="notification-panel-head">
+                <div><strong>Notifications</strong><span>Sample fleet alerts</span></div>
+                <button class="notification-close" id="notification-close" type="button" aria-label="Close notifications">×</button>
+              </div>
+              <ul class="notification-list">
+                <li class="notification-item"><strong>Weather forecast</strong><p>Check current wind and sea conditions for selected route regions.</p><button type="button" data-notification-section="Weather watch">View weather</button></li>
+                <li class="notification-item"><strong>Fuel review</strong><p>Review the sample fleet fuel-efficiency snapshot.</p><button type="button" data-notification-section="Reports">View reports</button></li>
+                <li class="notification-item"><strong>Port clearance</strong><p>Sample clearance update for MV Meridian at Antwerp.</p><button type="button" data-notification-section="Ports & routes">View routes</button></li>
+              </ul>
+              <button class="notification-read-all" id="notification-read-all" type="button">Mark all as read</button>
+            </section>
+          </div>
+          <button class="icon-button" id="edit-profile-button" aria-label="Edit profile" title="Edit profile">AM</button>
+          <button class="icon-button" id="logout-button" aria-label="Sign out" title="Sign out">↪</button>
+        </div>
+      </header>
+
+      <div class="page">
+        <section class="welcome" aria-labelledby="page-title">
+          <div>
+            <p class="eyebrow">Tuesday, December 29, 2026</p>
+            <h1 id="page-title">Good morning, Alex</h1>
+            <p class="subtitle" id="page-subtitle">A clear view of what’s moving across your fleet.</p>
+          </div>
+          <div class="welcome-actions">
+            <button class="button" id="scroll-to-vessels"><span aria-hidden="true">↓</span> Vessels</button>
+            <button class="button" id="export-button"><span aria-hidden="true">↧</span> Export report</button>
+            <button class="button primary" id="plan-button"><span aria-hidden="true">＋</span> Plan a voyage</button>
+          </div>
+        </section>
+
+        <div id="overview-content">
+        <section class="metrics" aria-label="Fleet summary">
+          <article class="card metric">
+            <div class="metric-top">Vessels underway <span class="metric-icon" aria-hidden="true">⌁</span></div>
+            <div class="metric-value">08 <span style="color:#a5afbd;font-size:14px;font-weight:500">/ 12</span></div>
+            <div class="metric-foot"><span class="trend">↑ 2</span> since yesterday</div>
+          </article>
+          <article class="card metric">
+            <div class="metric-top">On-time arrivals <span class="metric-icon" aria-hidden="true">◷</span></div>
+            <div class="metric-value">94.8%</div>
+            <div class="metric-foot"><span class="trend">↑ 1.6%</span> this month</div>
+          </article>
+          <article class="card metric">
+            <div class="metric-top">Fuel efficiency <span class="metric-icon" aria-hidden="true">♨</span></div>
+            <div class="metric-value">21.4 <span style="font-size:13px;font-weight:500">t/day</span></div>
+            <div class="metric-foot"><span class="trend warn">↓ 3.2%</span> vs. fleet average</div>
+          </article>
+          <article class="card metric">
+            <div class="metric-top">Open alerts <span class="metric-icon" aria-hidden="true">⚑</span></div>
+            <div class="metric-value">03</div>
+            <div class="metric-foot"><span class="trend warn">1 needs attention</span> today</div>
+          </article>
+        </section>
+
+        <section class="content-grid" aria-label="Fleet activity">
+          <article class="card">
+            <div class="panel-head">
+              <div><h2>Fleet at a glance</h2><p>Illustrative routes across the North Atlantic</p></div>
+              <button class="small-button" id="map-button">⌖ Explore map</button>
+            </div>
+            <div class="map-frame" role="img" aria-label="Illustrative map showing sample routes from Halifax toward European ports">
+              <svg class="map-svg" viewBox="0 0 800 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <g class="map-grid">
+                  <path d="M0 70H800M0 140H800M0 210H800M0 280H800"/>
+                  <path d="M130 0V340M260 0V340M390 0V340M520 0V340M650 0V340"/>
+                </g>
+                <path class="land" d="M0 0h206l-9 23 13 17-18 20 8 14-12 16 10 13-16 22-26 9-8 17-25 4-10 18-31 3-8 14-21-1-7 21-17 4-5 19-18 5-6 22-24 12-10 23-24 7-15 18-26 7-15 19-32 10-13 20-20 1V0Z" opacity=".87"/>
+                <path class="land" d="M440 0h360v116l-24-7-10 13-19-2-12 16-24 1-14 20-20-3-10 18-25 4-9 23-17 11-15 21-20 5-10 25-20 10-12 28-20 9-13 24-23 7-8-18-18-12 5-24-16-17 10-20-13-18 9-17-9-17 13-22-2-15 18-17 4-23 19-14 4-19 19-9 4-21 21-12 4-22 22-8 4-25 19-9 3-25 21-13 4-17 18-9 5-18 18-9 5-21 17-11 2-21 17-13Z" opacity=".72"/>
+                <path class="land" d="M220 0h135l-8 18 12 12-9 18 7 19-18 8-7 18-24 4-11 14-28 2-12 20-21-5-13 12-18-7 9-18-6-17 17-15 2-18 17-11-5-21 14-18Z" opacity=".48"/>
+                <path class="route" d="M252 165 C345 110 424 120 505 112 S624 93 679 76"/>
+                <path class="route-secondary" d="M252 165 C359 202 442 222 530 208 S622 181 662 158"/>
+              </svg>
+              <span class="map-caption ocean-label">NORTH ATLANTIC OCEAN</span>
+              <span class="port-label halifax">Halifax</span>
+              <span class="port-label rotterdam">Rotterdam</span>
+              <span class="port-label lisbon">Lisbon</span>
+              <span class="vessel-marker one" title="MV Northstar">↗</span>
+              <span class="vessel-marker two" title="MV Seabright">↗</span>
+              <span class="vessel-marker three" title="MV Meridian">↗</span>
+              <span class="map-overlay"><span class="live-dot"></span> Illustrative positions</span>
+              <div class="map-controls" aria-label="Map controls"><button id="zoom-in" aria-label="Zoom in">＋</button><button id="zoom-out" aria-label="Zoom out">−</button></div>
+            </div>
+            <div class="map-legend"><span><i class="legend-dot"></i>Underway</span><span><i class="legend-dot teal"></i>Approaching</span><span><i class="legend-dot amber"></i>Arrival soon</span></div>
+          </article>
+
+          <article class="card">
+            <div class="panel-head">
+              <div><h2>Recent activity</h2><p>Example updates from across the fleet</p></div>
+              <button class="small-button" id="activity-button">View all</button>
+            </div>
+            <div class="activity-list" id="activity-list">
+              <div class="activity-item"><span class="activity-icon" aria-hidden="true">⌁</span><div class="activity-copy"><strong>MV Northstar departed Halifax</strong><span>Voyage HL-204 · Bound for Rotterdam</span></div><span class="activity-time">12 min</span></div>
+              <div class="activity-item"><span class="activity-icon" aria-hidden="true">⚑</span><div class="activity-copy"><strong>Weather advisory updated</strong><span>North Atlantic · Moderate swell expected</span></div><span class="activity-time">38 min</span></div>
+              <div class="activity-item"><span class="activity-icon" aria-hidden="true">◷</span><div class="activity-copy"><strong>MV Seabright ETA revised</strong><span>Arrival at Lisbon moved to 06:40</span></div><span class="activity-time">1 hr</span></div>
+              <div class="activity-item"><span class="activity-icon" aria-hidden="true">✓</span><div class="activity-copy"><strong>Port clearance received</strong><span>MV Meridian · Port of Antwerp</span></div><span class="activity-time">2 hr</span></div>
+            </div>
+          </article>
+        </section>
+
+        <section class="lower-grid" id="overview-lower" aria-label="Voyages and fleet performance">
+          <article class="card">
+            <div class="panel-head">
+              <div><h2>Vessel movements</h2><p>Current voyages and estimated arrivals</p></div>
+              <button class="small-button" id="vessels-button">All vessels →</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>VESSEL</th><th>DESTINATION</th><th>ETA</th><th>PROGRESS</th><th>STATUS</th><th></th></tr></thead>
+                <tbody id="vessel-rows">
+                  <tr data-vessel="northstar" data-vessel-name="MV Northstar"><td><span class="vessel-name"><span class="ship-icon">↗</span>Northstar</span></td><td>Rotterdam</td><td>Dec 30, 14:00</td><td><span class="progress-cell">63% <span class="progress"><span style="width:63%"></span></span></span></td><td><span class="status">Underway</span></td><td><button class="small-button" data-vessel-open="MV Northstar">View</button></td></tr>
+                  <tr data-vessel="seabright" data-vessel-name="MV Seabright"><td><span class="vessel-name"><span class="ship-icon">↗</span>Seabright</span></td><td>Lisbon</td><td>Dec 30, 06:40</td><td><span class="progress-cell">87% <span class="progress"><span style="width:87%"></span></span></span></td><td><span class="status approaching">Approaching</span></td><td><button class="small-button" data-vessel-open="MV Seabright">View</button></td></tr>
+                  <tr data-vessel="meridian" data-vessel-name="MV Meridian"><td><span class="vessel-name"><span class="ship-icon">↗</span>Meridian</span></td><td>Antwerp</td><td>Dec 29, 19:30</td><td><span class="progress-cell">96% <span class="progress"><span style="width:96%"></span></span></span></td><td><span class="status arrival">Arrival soon</span></td><td><button class="small-button" data-vessel-open="MV Meridian">View</button></td></tr>
+                  <tr data-vessel="pacific dawn" data-vessel-name="MV Pacific Dawn"><td><span class="vessel-name"><span class="ship-icon">↗</span>Pacific Dawn</span></td><td>Halifax</td><td>Jan 02, 09:15</td><td><span class="progress-cell">41% <span class="progress"><span style="width:41%"></span></span></span></td><td><span class="status">Underway</span></td><td><button class="small-button" data-vessel-open="MV Pacific Dawn">View</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+          <article class="card">
+            <div class="panel-head"><div><h2>Fleet performance</h2><p>Operational snapshot</p></div></div>
+            <div class="performance">
+              <div class="performance-head"><span>Performance period</span><select id="period-select" aria-label="Performance period"><option>This week</option><option>This month</option><option>This quarter</option></select></div>
+              <div class="perf-row"><span>Schedule reliability</span><strong>94.8%</strong></div><div class="perf-bar"><span style="width:94.8%"></span></div>
+              <div class="perf-row"><span>Fleet utilization</span><strong>82%</strong></div><div class="perf-bar"><span style="width:82%"></span></div>
+              <div class="perf-row"><span>Fuel target</span><strong>76%</strong></div><div class="perf-bar"><span style="width:76%"></span></div>
+            </div>
+          </article>
+        </section>
+        </div>
+        <section class="module-layout" id="module-content" aria-live="polite" hidden></section>
+        <p class="footer-note">Harborline Fleet Intelligence · Standalone preview · Fleet and operations data are sample; weather is live.</p>
+      </div>
+    </main>
+    <a class="whatsapp-button" href="https://wa.me/917845861627?text=Hello%20Harborline%2C%20I%27d%20like%20to%20get%20in%20touch." target="_blank" rel="noopener noreferrer"><span aria-hidden="true">◉</span>Chat on WhatsApp</a>
+  </div>
+
+  <button class="back-to-top" id="back-to-top" type="button" aria-label="Back to top" title="Back to top" hidden>↑</button>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="dialog-backdrop" id="dialog-backdrop" hidden>
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+      <div class="dialog-head">
+        <div><h2 id="dialog-title">Plan a voyage</h2><p>Draft a sample voyage plan for your fleet.</p></div>
+        <button class="close-dialog" id="close-dialog" aria-label="Close">×</button>
+      </div>
+      <form id="voyage-form">
+        <div class="field"><label for="vessel-select">Vessel</label><select id="vessel-select" required><option value="">Choose a vessel</option><option>MV Northstar</option><option>MV Seabright</option><option>MV Meridian</option></select></div>
+        <div class="field"><label for="origin">Origin port</label><input id="origin" name="origin" placeholder="e.g. Halifax" required></div>
+        <div class="field"><label for="destination">Destination port</label><input id="destination" name="destination" placeholder="e.g. Rotterdam" required></div>
+        <div class="dialog-actions"><button type="button" class="button" id="cancel-dialog">Cancel</button><button type="submit" class="button primary">Save draft</button></div>
+      </form>
+    </section>
+  </div>
+  <div class="dialog-backdrop" id="profile-backdrop" hidden>
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="profile-dialog-title">
+      <div class="dialog-head">
+        <div><h2 id="profile-dialog-title">Edit profile</h2><p>Update the profile shown in this preview.</p></div>
+        <button class="close-dialog" id="close-profile-dialog" type="button" aria-label="Close">×</button>
+      </div>
+      <form id="profile-form">
+        <div class="field"><label for="profile-name">Full name</label><input id="profile-name" name="name" value="Alex Morgan" required></div>
+        <div class="field"><label for="profile-role">Role</label><input id="profile-role" name="role" value="Fleet manager" required></div>
+        <div class="field"><label for="profile-email">Work email</label><input id="profile-email" name="email" type="email" value="alex.morgan@example.com" required></div>
+        <div class="dialog-actions"><button type="button" class="button" id="cancel-profile-dialog">Cancel</button><button type="submit" class="button primary">Save profile</button></div>
+      </form>
+    </section>
+  </div>
+
+  <script>
+    const authScreen = document.querySelector("#auth-screen");
+    const app = document.querySelector(".app");
+    const authForm = document.querySelector("#auth-form");
+    const authMessage = document.querySelector("#auth-message");
+    const authPassword = document.querySelector("#auth-password");
+    const authConfirm = document.querySelector("#auth-confirm");
+    let demoProfile = { name: "Alex Morgan", role: "Fleet manager", email: "alex.morgan@example.com" };
+    let authMode = "signin";
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      document.querySelectorAll("[data-auth-mode]").forEach((tab) => {
+        const active = tab.dataset.authMode === mode;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-selected", String(active));
+      });
+      document.querySelector("#auth-password-field").hidden = mode === "reset";
+      document.querySelector("#auth-confirm-field").hidden = mode !== "create";
+      authPassword.required = mode !== "reset";
+      authConfirm.required = mode === "create";
+      authPassword.autocomplete = mode === "create" ? "new-password" : "current-password";
+      document.querySelector("#auth-submit").textContent =
+        mode === "reset" ? "Send Reset Instructions" :
+        mode === "create" ? "Create Preview Account" :
+        "♙  Sign In to Workspace";
+      authMessage.textContent = "";
+    }
+
+    document.querySelectorAll("[data-auth-mode]").forEach((tab) => {
+      tab.addEventListener("click", () => setAuthMode(tab.dataset.authMode));
+    });
+    authForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (authMode === "reset") {
+        authMessage.textContent = "Password reset is unavailable in this demo; no email was sent.";
+      } else if (authMode === "create") {
+        if (authPassword.value !== authConfirm.value) {
+          authMessage.textContent = "The passwords do not match.";
+        } else {
+          authMessage.textContent = "Account creation is not connected. Choose Sign In to enter the sample dashboard.";
+        }
+      } else if (window.location.protocol === "file:") {
+        authScreen.hidden = true;
+        app.hidden = false;
+      } else {
+        const submitButton = document.querySelector("#auth-submit");
+        submitButton.disabled = true;
+        authMessage.textContent = "Signing in…";
+        try {
+          const response = await fetch("/api/auth/login", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: document.querySelector("#auth-email").value.trim(),
+              password: authPassword.value
+            })
+          });
+          let result;
+          try {
+            result = await response.json();
+          } catch {
+            throw new Error("The backend returned an invalid response.");
+          }
+          if (!response.ok) throw new Error(result.error || `Sign-in failed (HTTP ${response.status}).`);
+          authPassword.value = "";
+          authScreen.hidden = true;
+          app.hidden = false;
+          authMessage.textContent = "";
+        } catch (error) {
+          authMessage.textContent = error instanceof Error ? error.message : String(error);
+        } finally {
+          submitButton.disabled = false;
+        }
+      }
+    });
+
+    const toast = document.querySelector("#toast");
+    let toastTimer;
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 2800);
+    }
+
+    const heading = document.querySelector("#page-title");
+    const subtitle = document.querySelector("#page-subtitle");
+    const overviewContent = document.querySelector("#overview-content");
+    const moduleContent = document.querySelector("#module-content");
+    const originalSubtitle = subtitle.textContent;
+    const MARKETING_DRAFTS_KEY = "harborline-marketing-drafts";
+    let inventoryProducts = [
+      { sku: "ENG-OIL-20", name: "Marine engine oil", category: "Engine supplies", quantity: 22, reorderLevel: 8 },
+      { sku: "NAV-CHART-04", name: "Navigation chart set", category: "Bridge equipment", quantity: 4, reorderLevel: 5 },
+      { sku: "SAF-HARN-12", name: "Safety harness", category: "Safety gear", quantity: 3, reorderLevel: 4 },
+      { sku: "DECK-ROPE-30", name: "Mooring rope", category: "Deck supplies", quantity: 16, reorderLevel: 6 }
+    ];
+    let marketingStorageError = "";
+    function loadMarketingDrafts() {
+      try {
+        const savedDrafts = localStorage.getItem(MARKETING_DRAFTS_KEY);
+        if (!savedDrafts) return [];
+        const parsed = JSON.parse(savedDrafts);
+        const validChannels = ["linkedin", "facebook", "instagram", "whatsapp"];
+        if (!Array.isArray(parsed) || !parsed.every((draft) =>
+          draft && typeof draft.id === "string" &&
+          typeof draft.campaign === "string" &&
+          typeof draft.copy === "string" &&
+          typeof draft.createdAt === "string" &&
+          validChannels.includes(draft.channel) &&
+          (draft.publishedAt === undefined || typeof draft.publishedAt === "string")
+        )) {
+          throw new Error("Saved marketing drafts have an invalid format.");
+        }
+        return parsed;
+      } catch (error) {
+        marketingStorageError = `Could not load saved drafts: ${error instanceof Error ? error.message : String(error)}`;
+        return [];
+      }
+    }
+    let marketingDrafts = loadMarketingDrafts();
+    let nextMarketingDraftId = marketingDrafts.reduce((maximum, draft) => Math.max(maximum, Number(draft.id) || 0), 0) + 1;
+    let socialProviderStatus = null;
+    const moduleViews = {
+      "Social & Marketing": `
+        <article class="card module-card wide">
+          <div class="panel-head"><div><h2>Social &amp; Marketing</h2><p>Create campaign copy and publish it to connected accounts.</p></div><span class="small-button">Campaign workspace</span></div>
+          <div class="agent-offline"><strong>Publishing:</strong> connect an account below. Drafts are saved in this browser. WhatsApp marketing requires an approved template and recipient opt-in.</div>
+          <section class="marketing-integration-panel" aria-labelledby="marketing-integrations-title">
+            <h3 id="marketing-integrations-title">Social account connections</h3>
+            <p id="social-provider-status" role="status" aria-live="polite">Checking backend connection status…</p>
+            <div class="marketing-connect-actions">
+              <button class="small-button" type="button" data-action="connect-social" data-provider="linkedin" disabled>Connect LinkedIn</button>
+              <button class="small-button" type="button" data-action="connect-social" data-provider="facebook" disabled>Connect Facebook</button>
+              <button class="small-button" type="button" data-action="connect-social" data-provider="instagram" disabled>Connect Instagram</button>
+            </div>
+          </section>
+          <div class="charge-summary"><div><span>Saved drafts</span><strong id="marketing-draft-count">0 drafts</strong></div><span id="marketing-storage-status" role="status">Saved in this browser</span></div>
+          <form class="marketing-form" id="marketing-form">
+            <label class="field"><span>Campaign name</span><input name="campaign" maxlength="60" placeholder="e.g. North Atlantic fleet update" required></label>
+            <label class="field"><span>Channel</span><select name="channel" id="marketing-channel"><option value="linkedin">LinkedIn</option><option value="facebook">Facebook</option><option value="instagram">Instagram</option><option value="whatsapp">WhatsApp</option></select></label>
+            <label class="field marketing-account-field" id="marketing-account-field" hidden><span id="marketing-account-label">Page</span><select name="accountId" id="marketing-account"></select></label>
+            <label class="field marketing-image-field" id="marketing-image-field" hidden><span>Public HTTPS image URL (Instagram)</span><input name="imageUrl" id="marketing-image-url" type="url" placeholder="https://example.com/image.jpg"></label>
+            <label class="field marketing-whatsapp-field" id="marketing-recipient-field" hidden><span>WhatsApp recipient (international format)</span><input name="recipient" id="marketing-recipient" type="tel" placeholder="+14155550123"></label>
+            <label class="marketing-opt-in" id="marketing-opt-in-field" hidden><input name="optIn" id="marketing-opt-in" type="checkbox"> I confirm this recipient opted in to receive marketing messages.</label>
+            <label class="field marketing-copy-field"><span>Post copy</span><textarea name="copy" id="marketing-copy" maxlength="1000" placeholder="Write a short maritime or fleet update..." required></textarea><span class="marketing-character-count" id="marketing-char-count">0 / 1000</span></label>
+            <div class="marketing-actions"><button class="button" type="button" data-action="fill-marketing-sample">Use sample copy</button><button class="button primary" type="submit">Save draft</button></div>
+          </form>
+          <div class="module-list" id="marketing-drafts" aria-live="polite"><p class="marketing-empty">No saved drafts yet. Create a draft above.</p></div>
+        </article>`,
+      "Products & Inventory": `
+        <article class="card module-card wide">
+          <div class="panel-head"><div><h2>Products &amp; Inventory</h2><p>Track sample stock levels and add products to this preview.</p></div><span class="small-button">Sample inventory</span></div>
+          <div class="agent-offline"><strong>Preview only:</strong> inventory changes stay in this page and reset on reload; no warehouse or purchasing system is connected.</div>
+          <div class="module-summary" aria-live="polite">
+            <div class="summary-box"><span>Products</span><strong id="inventory-product-count">0</strong></div>
+            <div class="summary-box"><span>Units in stock</span><strong id="inventory-unit-count">0</strong></div>
+            <div class="summary-box"><span>Below reorder level</span><strong id="inventory-low-count">0</strong></div>
+          </div>
+          <form class="inventory-form" id="inventory-form">
+            <label class="field"><span>Product name</span><input name="name" maxlength="80" placeholder="e.g. Engine filter" required></label>
+            <label class="field"><span>SKU</span><input name="sku" maxlength="30" placeholder="e.g. ENG-FLT-01" required></label>
+            <label class="field"><span>Category</span><input name="category" maxlength="40" placeholder="e.g. Engine supplies" required></label>
+            <label class="field"><span>Starting quantity</span><input name="quantity" type="number" min="0" max="1000000" step="1" value="0" required></label>
+            <button class="button primary" type="submit">Add product</button>
+          </form>
+          <div class="table-wrap module-table"><table><thead><tr><th>PRODUCT</th><th>SKU</th><th>CATEGORY</th><th>STOCK</th><th>REORDER AT</th><th>ADJUST</th></tr></thead><tbody id="inventory-rows"></tbody></table></div>
+        </article>`,
+      "Voyage planner": `
+        <article class="card module-card wide">
+          <div class="panel-head"><div><h2>Voyage planning workspace</h2><p>Review planned movements or start a new draft.</p></div><button class="button primary" data-action="new-voyage">＋ New voyage draft</button></div>
+          <div class="module-summary"><div class="summary-box"><span>Planned voyages</span><strong>04</strong></div><div class="summary-box"><span>Awaiting approval</span><strong>02</strong></div><div class="summary-box"><span>Next departure</span><strong>Today · 18:00</strong></div></div>
+          <div class="module-list">
+            <div class="module-item"><div><strong>HL-204 · MV Northstar</strong><span class="detail">Halifax → Rotterdam · Estimated arrival Dec 30</span></div><span class="status">Underway</span></div>
+            <div class="module-item"><div><strong>HL-208 · MV Seabright</strong><span class="detail">Lisbon → Antwerp · Draft route</span></div><span class="status approaching">Draft</span></div>
+            <div class="module-item"><div><strong>HL-211 · MV Meridian</strong><span class="detail">Antwerp → Halifax · Awaiting approval</span></div><span class="status arrival">Review</span></div>
+          </div>
+        </article>`,
+      "Vessels": `
+        <article class="card module-card wide">
+          <div class="panel-head"><div><h2>Vessel registry</h2><p>Search the fleet using the search field above.</p></div><span class="small-button">4 sample vessels</span></div>
+          <div class="table-wrap module-table"><table><thead><tr><th>VESSEL</th><th>IMO</th><th>LOCATION</th><th>STATUS</th><th></th></tr></thead><tbody>
+            <tr data-filter-row><td><span class="vessel-name"><span class="ship-icon">↗</span>MV Northstar</span></td><td>9842716</td><td>North Atlantic</td><td><span class="status">Underway</span></td><td><button class="small-button" data-action="select-vessel" data-vessel-name="MV Northstar">Details</button></td></tr>
+            <tr data-filter-row><td><span class="vessel-name"><span class="ship-icon">↗</span>MV Seabright</span></td><td>9712834</td><td>Near Lisbon</td><td><span class="status approaching">Approaching</span></td><td><button class="small-button" data-action="select-vessel" data-vessel-name="MV Seabright">Details</button></td></tr>
+            <tr data-filter-row><td><span class="vessel-name"><span class="ship-icon">↗</span>MV Meridian</span></td><td>9638452</td><td>Antwerp approach</td><td><span class="status arrival">Arrival soon</span></td><td><button class="small-button" data-action="select-vessel" data-vessel-name="MV Meridian">Details</button></td></tr>
+            <tr data-filter-row><td><span class="vessel-name"><span class="ship-icon">↗</span>MV Pacific Dawn</span></td><td>9521760</td><td>Mid-Atlantic</td><td><span class="status">Underway</span></td><td><button class="small-button" data-action="select-vessel" data-vessel-name="MV Pacific Dawn">Details</button></td></tr>
+          </tbody></table></div>
+          <div class="module-callout" id="vessel-detail">Select a vessel to see its sample profile.</div>
+        </article>`,
+      "Ports & routes": `
+        <article class="card module-card">
+          <div class="panel-head"><div><h2>Ports</h2><p>Frequently used fleet destinations.</p></div></div>
+          <div class="module-list">
+            <div class="module-item" data-filter-row><div><strong>Port of Halifax</strong><span class="detail">Canada · North Atlantic gateway</span></div><span class="status">Available</span></div>
+            <div class="module-item" data-filter-row><div><strong>Port of Rotterdam</strong><span class="detail">Netherlands · 2 sample arrivals</span></div><span class="status approaching">Busy</span></div>
+            <div class="module-item" data-filter-row><div><strong>Port of Lisbon</strong><span class="detail">Portugal · 1 sample arrival</span></div><span class="status">Available</span></div>
+          </div>
+        </article>
+        <article class="card module-card">
+          <div class="panel-head"><div><h2>Saved routes</h2><p>Choose a route to view its summary.</p></div></div>
+          <div class="module-list">
+            <div class="module-item"><div><strong>North Atlantic · Halifax → Rotterdam</strong><span class="detail">MV Northstar · 63% complete</span></div><button class="small-button" data-action="route-details" data-route="atlantic">View</button></div>
+            <div class="module-item"><div><strong>Iberian approach · Halifax → Lisbon</strong><span class="detail">MV Seabright · 87% complete</span></div><button class="small-button" data-action="route-details" data-route="iberian">View</button></div>
+          </div>
+          <div class="module-callout" id="route-detail">Select a saved route for its sample voyage details.</div>
+        </article>`,
+      "Crew roster": `
+        <article class="card module-card wide">
+          <div class="panel-head"><div><h2>Crew roster</h2><p>Example crew assignments and readiness.</p></div><span class="small-button">12 crew on rotation</span></div>
+          <div class="table-wrap module-table"><table><thead><tr><th>CREW MEMBER</th><th>ROLE</th><th>VESSEL</th><th>ROTATION</th><th>STATUS</th></tr></thead><tbody>
+            <tr data-filter-row><td>Jordan Lee</td><td>Master</td><td>MV Northstar</td><td>On board · 18 days</td><td><span class="status">Active</span></td></tr>
+            <tr data-filter-row><td>Priya Nair</td><td>Chief engineer</td><td>MV Northstar</td><td>On board · 18 days</td><td><span class="status">Active</span></td></tr>
+            <tr data-filter-row><td>Sam Rivera</td><td>Master</td><td>MV Seabright</td><td>Relief due Jan 04</td><td><span class="status approaching">Rotation due</span></td></tr>
+            <tr data-filter-row><td>Erin Chen</td><td>Deck officer</td><td>MV Meridian</td><td>On board · 7 days</td><td><span class="status">Active</span></td></tr>
+          </tbody></table></div>
+        </article>`,
+      "Weather watch": `
+        <article class="card module-card wide">
+          <div class="panel-head"><div><h2>Weather watch</h2><p>Live weather and marine forecasts for selected route regions. Not for navigation decisions.</p></div><div class="weather-actions"><button class="small-button" type="button" data-action="refresh-weather">Refresh live forecast</button><span class="weather-update-time" id="weather-update-time" role="status">Waiting for live data…</span></div></div>
+          <div class="module-list">
+            <div class="module-item weather-location" data-weather-location="north-atlantic"><div><strong>North Atlantic · Halifax</strong><span class="detail" data-weather-summary>Connecting to live forecast…</span></div><span class="weather-update-time" data-weather-status role="status">Loading…</span></div>
+            <div class="module-item weather-location" data-weather-location="bay-of-biscay"><div><strong>Bay of Biscay</strong><span class="detail" data-weather-summary>Connecting to live forecast…</span></div><span class="weather-update-time" data-weather-status role="status">Loading…</span></div>
+            <div class="module-item weather-location" data-weather-location="english-channel"><div><strong>English Channel</strong><span class="detail" data-weather-summary>Connecting to live forecast…</span></div><span class="weather-update-time" data-weather-status role="status">Loading…</span></div>
+          </div>
+          <section class="weather-chart" aria-labelledby="weather-chart-title">
+            <h3 id="weather-chart-title">Current wind speed · live</h3>
+            <div class="weather-chart-rows">
+              <div class="weather-chart-row" data-weather-chart-location="north-atlantic"><span>North Atlantic</span><div class="weather-chart-track" role="meter" aria-label="North Atlantic wind speed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-weather-chart-bar></span></div><strong data-weather-chart-value>— km/h</strong></div>
+              <div class="weather-chart-row" data-weather-chart-location="bay-of-biscay"><span>Bay of Biscay</span><div class="weather-chart-track" role="meter" aria-label="Bay of Biscay wind speed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-weather-chart-bar></span></div><strong data-weather-chart-value>— km/h</strong></div>
+              <div class="weather-chart-row" data-weather-chart-location="english-channel"><span>English Channel</span><div class="weather-chart-track" role="meter" aria-label="English Channel wind speed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-weather-chart-bar></span></div><strong data-weather-chart-value>— km/h</strong></div>
+            </div>
+            <p class="weather-chart-note">Bar scale: 0–100 km/h. See each location for wave and forecast details.</p>
+          </section>
+          <p class="weather-attribution">Weather and marine data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>. Forecasts can be delayed or inaccurate; verify conditions with official marine sources.</p>
+        </article>`,
+      "Maintenance": `
+        <article class="card module-card wide">
+          <div class="panel-head"><div><h2>Maintenance schedule</h2><p>Sample work orders for fleet planning.</p></div><span class="small-button">2 due this week</span></div>
+          <div class="module-list">
+            <div class="module-item" data-filter-row><div><strong>MV Northstar · Auxiliary engine inspection</strong><span class="detail">Due Dec 31 · Planned at Rotterdam</span></div><button class="small-button" data-action="complete-task">Mark complete</button></div>
+            <div class="module-item" data-filter-row><div><strong>MV Seabright · Navigation system check</strong><span class="detail">Due Jan 02 · Planned at Lisbon</span></div><button class="small-button" data-action="complete-task">Mark complete</button></div>
+            <div class="module-item" data-filter-row><div><strong>MV Meridian · Safety equipment inventory</strong><span class="detail">Due Jan 08 · Planned at Antwerp</span></div><button class="small-button" data-action="complete-task">Mark complete</button></div>
+          </div>
+        </article>`,
+      "Reports": `
+        <article class="card module-card wide">
+          <div class="panel-head"><div><h2>Fleet reports</h2><p>Download sample CSV reports from this preview.</p></div></div>
+          <div class="module-list">
+            <div class="module-item"><div><strong>Voyage movements</strong><span class="detail">Vessels, destinations, ETAs, and progress</span></div><button class="button" data-action="download-report" data-report="voyages">Download CSV</button></div>
+            <div class="module-item"><div><strong>Fleet performance</strong><span class="detail">Schedule reliability, utilization, and fuel target</span></div><button class="button" data-action="download-report" data-report="performance">Download CSV</button></div>
+            <div class="module-item"><div><strong>Maintenance schedule</strong><span class="detail">Example upcoming work orders</span></div><button class="button" data-action="download-report" data-report="maintenance">Download CSV</button></div>
+          </div>
+        </article>`,
+      "WhatsApp & CSV": `
+        <article class="card module-card">
+          <div class="panel-head"><div><h2>WhatsApp</h2><p>Open a direct chat with Harborline.</p></div></div>
+          <div class="module-list">
+            <div class="module-item"><div><strong>Harborline contact</strong><span class="detail">WhatsApp opens in a new tab with a message ready to send.</span></div><a class="button" href="https://wa.me/917845861627?text=Hello%20Harborline%2C%20I%27d%20like%20to%20get%20in%20touch." target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a></div>
+          </div>
+        </article>
+        <article class="card module-card">
+          <div class="panel-head"><div><h2>Export CSV</h2><p>Download sample data for your records.</p></div></div>
+          <div class="module-list">
+            <div class="module-item"><div><strong>Voyage movements</strong><span class="detail">Vessels, destinations, ETAs, and progress</span></div><button class="small-button" data-action="download-report" data-report="voyages">Download</button></div>
+            <div class="module-item"><div><strong>Fleet performance</strong><span class="detail">Schedule reliability, utilization, and fuel target</span></div><button class="small-button" data-action="download-report" data-report="performance">Download</button></div>
+            <div class="module-item"><div><strong>Maintenance schedule</strong><span class="detail">Example upcoming work orders</span></div><button class="small-button" data-action="download-report" data-report="maintenance">Download</button></div>
+          </div>
+        </article>`,
+      "Charges": `
+        <article class="card module-card wide">
+          <div class="panel-head"><div><h2>Sample charge tracker</h2><p>Preview-only records. This does not collect payments or charge anyone.</p></div><span class="small-button">USD · sample</span></div>
+          <div class="charge-summary"><div><span>Total sample charges</span><strong id="charge-total">$2,525.00</strong></div><span id="charge-count">3 sample charges</span></div>
+          <form class="charge-form" id="charge-form">
+            <label class="field">Description<input id="charge-description" name="description" maxlength="80" placeholder="e.g. Port service · MV Northstar" required></label>
+            <label class="field">Amount (USD)<input id="charge-amount" name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></label>
+            <button class="button primary" type="submit">Add sample charge</button>
+          </form>
+          <div class="table-wrap module-table"><table><thead><tr><th>DESCRIPTION</th><th>DATE</th><th>AMOUNT</th><th>TYPE</th></tr></thead><tbody id="charge-rows">
+            <tr data-filter-row data-charge-amount="1240"><td>Fuel replenishment · MV Northstar</td><td>Dec 29, 2026</td><td>$1,240.00</td><td><span class="status">Sample</span></td></tr>
+            <tr data-filter-row data-charge-amount="860"><td>Port services · MV Meridian</td><td>Dec 28, 2026</td><td>$860.00</td><td><span class="status">Sample</span></td></tr>
+            <tr data-filter-row data-charge-amount="425"><td>Spare parts · MV Seabright</td><td>Dec 27, 2026</td><td>$425.00</td><td><span class="status">Sample</span></td></tr>
+          </tbody></table></div>
+        </article>`,
+      "AI Agent": `
+        <article class="card module-card wide agent-chat">
+          <div class="panel-head"><div><h2>Harborline AI Agent</h2><p>Ask about sample vessel movements, routes, alerts, or maintenance.</p></div><span class="small-button">Agent preview</span></div>
+          <div class="agent-offline"><strong>Offline preview:</strong> replies are sample responses from this page. No AI service or live fleet feed is connected.</div>
+          <div class="agent-messages" id="agent-messages" aria-live="polite">
+            <div class="agent-message"><strong>Harborline Agent</strong>Hi Alex. I can help explore sample fleet information. Try asking about Northstar, weather, maintenance, or a fleet chart.</div>
+          </div>
+          <div class="agent-shortcuts">
+            <button class="agent-shortcut" type="button" data-agent-prompt="Where is MV Northstar?">Where is Northstar?</button>
+            <button class="agent-shortcut" type="button" data-agent-prompt="Any weather advisories?">Weather advisories</button>
+            <button class="agent-shortcut" type="button" data-agent-prompt="Show fleet performance chart">Fleet performance chart</button>
+            <button class="agent-shortcut" type="button" data-agent-prompt="What maintenance is due?">Maintenance due</button>
+          </div>
+          <form class="agent-composer" id="agent-form">
+            <input id="agent-input" name="message" placeholder="Ask the fleet agent..." autocomplete="off" required>
+            <button class="button primary" type="submit">Send</button>
+          </form>
+        </article>`
+    };
+
+    moduleViews["Orders & Finance"] = moduleViews["Charges"];
+    moduleViews["AI Workforce"] = moduleViews["AI Agent"];
+    moduleViews["Visual Flow Editor"] = moduleViews["Voyage planner"];
+    moduleViews["Tasks & Timeline"] = moduleViews["Maintenance"];
+    moduleViews["Analytics & Costs"] = moduleViews["Reports"];
+    moduleViews["Billing & ROI"] = moduleViews["Charges"];
+    moduleViews["Integration Hub"] = moduleViews["WhatsApp & CSV"];
+    moduleViews["Marine Ops & Vessels"] = moduleViews["Vessels"];
+    moduleViews.Team = moduleViews["Crew roster"];
+
+    function persistMarketingDrafts() {
+      const status = moduleContent.querySelector("#marketing-storage-status");
+      try {
+        localStorage.setItem(MARKETING_DRAFTS_KEY, JSON.stringify(marketingDrafts));
+        marketingStorageError = "";
+        if (status) status.textContent = "Saved in this browser";
+        return true;
+      } catch (error) {
+        marketingStorageError = `Could not save drafts: ${error instanceof Error ? error.message : String(error)}`;
+        if (status) status.textContent = marketingStorageError;
+        return false;
+      }
+    }
+
+    function isMarketingProviderConnected(provider) {
+      const status = socialProviderStatus && socialProviderStatus[provider];
+      return Boolean(status && status.connected);
+    }
+
+    function renderMarketingDrafts() {
+      const count = moduleContent.querySelector("#marketing-draft-count");
+      const list = moduleContent.querySelector("#marketing-drafts");
+      const storageStatus = moduleContent.querySelector("#marketing-storage-status");
+      if (!count || !list) return;
+      count.textContent = `${marketingDrafts.length} draft${marketingDrafts.length === 1 ? "" : "s"}`;
+      if (storageStatus && marketingStorageError) storageStatus.textContent = marketingStorageError;
+      list.replaceChildren();
+      if (marketingDrafts.length === 0) {
+        const emptyMessage = document.createElement("p");
+        emptyMessage.className = "marketing-empty";
+        emptyMessage.textContent = "No saved drafts yet. Create a draft above.";
+        list.append(emptyMessage);
+        return;
+      }
+      marketingDrafts.forEach((draft) => {
+        const item = document.createElement("article");
+        item.className = "module-item marketing-draft";
+        const details = document.createElement("div");
+        const campaign = document.createElement("strong");
+        campaign.textContent = draft.campaign;
+        const metadata = document.createElement("span");
+        metadata.className = "detail";
+        const channelName = { linkedin: "LinkedIn", facebook: "Facebook", instagram: "Instagram", whatsapp: "WhatsApp" }[draft.channel];
+        metadata.textContent = `${channelName} · ${draft.createdAt}${draft.publishedAt ? " · Published" : ""}`;
+        const copy = document.createElement("p");
+        copy.className = "marketing-draft-copy";
+        copy.textContent = draft.copy;
+        details.append(campaign, metadata, copy);
+        const actions = document.createElement("div");
+        actions.className = "marketing-draft-actions";
+        const publishButton = document.createElement("button");
+        publishButton.className = "small-button";
+        publishButton.type = "button";
+        publishButton.dataset.action = "publish-marketing-draft";
+        publishButton.dataset.draftId = draft.id;
+        publishButton.textContent = draft.publishedAt ? "Published" : "Publish";
+        publishButton.disabled = Boolean(draft.publishedAt) || !isMarketingProviderConnected(draft.channel);
+        const removeButton = document.createElement("button");
+        removeButton.className = "small-button";
+        removeButton.type = "button";
+        removeButton.dataset.action = "delete-marketing-draft";
+        removeButton.dataset.draftId = draft.id;
+        removeButton.textContent = "Remove";
+        actions.append(publishButton, removeButton);
+        item.append(details, actions);
+        list.append(item);
+      });
+    }
+
+    function updateMarketingCharacterCount() {
+      const copy = moduleContent.querySelector("#marketing-copy");
+      const counter = moduleContent.querySelector("#marketing-char-count");
+      if (copy && counter) counter.textContent = `${copy.value.length} / 1000`;
+    }
+
+    function updateMarketingControls() {
+      const form = moduleContent.querySelector("#marketing-form");
+      if (!form) return;
+      const channel = form.querySelector('[name="channel"]').value;
+      const accountField = moduleContent.querySelector("#marketing-account-field");
+      const accountSelect = moduleContent.querySelector("#marketing-account");
+      const previousAccountId = accountSelect.value;
+      const imageField = moduleContent.querySelector("#marketing-image-field");
+      const recipientField = moduleContent.querySelector("#marketing-recipient-field");
+      const optInField = moduleContent.querySelector("#marketing-opt-in-field");
+      const needsAccount = channel === "facebook" || channel === "instagram";
+      accountField.hidden = !needsAccount;
+      accountSelect.replaceChildren();
+      const accounts = socialProviderStatus && socialProviderStatus[channel] ? socialProviderStatus[channel].accounts || [] : [];
+      const eligibleAccounts = channel === "instagram" ? accounts.filter((account) => account.instagramId) : accounts;
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = eligibleAccounts.length ? "Select a connected account" : "Connect an account first";
+      accountSelect.append(placeholder);
+      eligibleAccounts.forEach((account) => {
+        const option = document.createElement("option");
+        option.value = account.id;
+        option.textContent = channel === "instagram" ? `${account.name} · Instagram` : account.name;
+        accountSelect.append(option);
+      });
+      if (eligibleAccounts.some((account) => account.id === previousAccountId)) {
+        accountSelect.value = previousAccountId;
+      }
+      imageField.hidden = channel !== "instagram";
+      recipientField.hidden = channel !== "whatsapp";
+      optInField.hidden = channel !== "whatsapp";
+    }
+
+    async function loadSocialProviders() {
+      const status = moduleContent.querySelector("#social-provider-status");
+      if (!status) return;
+      if (window.location.protocol === "file:") {
+        socialProviderStatus = null;
+        status.textContent = "Open this site through the backend at http://localhost:8000 to connect or publish.";
+        updateMarketingControls();
+        renderMarketingDrafts();
+        return;
+      }
+      status.textContent = "Checking backend connection status…";
+      try {
+        const response = await fetch("/api/social/providers", { credentials: "same-origin" });
+        let payload;
+        try {
+          payload = await response.json();
+        } catch {
+          throw new Error("The backend returned an invalid response.");
+        }
+        if (!response.ok) throw new Error(payload.error || `Backend request failed (HTTP ${response.status}).`);
+        if (!payload.providers) throw new Error("The backend did not return provider status.");
+        socialProviderStatus = payload.providers;
+        const labels = {
+          linkedin: "LinkedIn",
+          facebook: "Facebook",
+          instagram: "Instagram",
+          whatsapp: "WhatsApp"
+        };
+        const summary = Object.keys(labels).map((provider) => {
+          const connection = socialProviderStatus[provider];
+          if (!connection || !connection.configured) return `${labels[provider]}: server setup needed`;
+          if (provider === "whatsapp") return "WhatsApp: server configured";
+          if (connection.connected) return `${labels[provider]}: connected`;
+          return `${labels[provider]}: not connected`;
+        });
+        status.textContent = summary.join(" · ");
+        moduleContent.querySelectorAll('[data-action="connect-social"]').forEach((button) => {
+          const connection = socialProviderStatus[button.dataset.provider];
+          button.disabled = !connection || !connection.configured;
+          button.textContent = connection && connection.connected
+            ? `Reconnect ${labels[button.dataset.provider]}`
+            : `Connect ${labels[button.dataset.provider]}`;
+        });
+      } catch (error) {
+        socialProviderStatus = null;
+        status.textContent = `Backend unavailable: ${error instanceof Error ? error.message : String(error)} Start it with python server.py after configuring .env.`;
+        moduleContent.querySelectorAll('[data-action="connect-social"]').forEach((button) => { button.disabled = true; });
+      }
+      updateMarketingControls();
+      renderMarketingDrafts();
+    }
+
+    async function publishMarketingDraft(draft) {
+      if (!isMarketingProviderConnected(draft.channel)) {
+        showToast("Connect this social account before publishing.");
+        return;
+      }
+      const form = moduleContent.querySelector("#marketing-form");
+      const channel = form.querySelector('[name="channel"]');
+      channel.value = draft.channel;
+      updateMarketingControls();
+      const payload = { provider: draft.channel, copy: draft.copy };
+      if (draft.channel === "facebook" || draft.channel === "instagram") {
+        payload.accountId = form.querySelector('[name="accountId"]').value;
+        if (!payload.accountId) {
+          showToast("Select the connected Page or Instagram account before publishing.");
+          return;
+        }
+      }
+      if (draft.channel === "instagram") {
+        payload.imageUrl = form.querySelector('[name="imageUrl"]').value.trim();
+        if (!payload.imageUrl) {
+          showToast("Enter a public HTTPS image URL before publishing to Instagram.");
+          return;
+        }
+      }
+      if (draft.channel === "whatsapp") {
+        payload.recipient = form.querySelector('[name="recipient"]').value.trim();
+        payload.optIn = form.querySelector('[name="optIn"]').checked;
+      }
+      try {
+        const response = await fetch("/api/social/publish", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        let result;
+        try {
+          result = await response.json();
+        } catch {
+          throw new Error("The backend returned an invalid response.");
+        }
+        if (!response.ok) throw new Error(result.error || `Publishing failed (HTTP ${response.status}).`);
+        draft.publishedAt = new Date().toISOString();
+        const saved = persistMarketingDrafts();
+        renderMarketingDrafts();
+        showToast(saved ? `Published to ${draft.channel}.` : `Published, but the browser could not save the draft status: ${marketingStorageError}`);
+      } catch (error) {
+        showToast(`Publish failed: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+
+    function saveMarketingDraft(form) {
+      const campaign = form.querySelector('[name="campaign"]').value.trim();
+      const channel = form.querySelector('[name="channel"]').value;
+      const copy = form.querySelector('[name="copy"]').value.trim();
+      if (!campaign || !copy) {
+        showToast("Enter a campaign name and post copy before saving.");
+        return;
+      }
+      const draft = {
+        id: String(nextMarketingDraftId++),
+        campaign,
+        channel,
+        copy,
+        createdAt: new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date())
+      };
+      marketingDrafts.unshift(draft);
+      if (!persistMarketingDrafts()) {
+        marketingDrafts.shift();
+        nextMarketingDraftId -= 1;
+        showToast(marketingStorageError);
+        return;
+      }
+      form.reset();
+      updateMarketingCharacterCount();
+      updateMarketingControls();
+      renderMarketingDrafts();
+      showToast("Draft saved in this browser.");
+    }
+
+    function showPreviewModule(section) {
+      const article = document.createElement("article");
+      article.className = "card module-card";
+      const header = document.createElement("div");
+      header.className = "panel-head";
+      const heading = document.createElement("h2");
+      heading.textContent = section;
+      const description = document.createElement("p");
+      description.textContent = "This menu is a preview only; no connected service or live data is available.";
+      const headingGroup = document.createElement("div");
+      headingGroup.append(heading, description);
+      header.append(headingGroup);
+      article.append(header);
+      moduleContent.replaceChildren(article);
+    }
+
+    function renderInventory() {
+      const rows = moduleContent.querySelector("#inventory-rows");
+      if (!rows) return;
+      rows.replaceChildren();
+
+      inventoryProducts.forEach((product) => {
+        const row = document.createElement("tr");
+        row.dataset.filterRow = "";
+        row.dataset.inventorySku = product.sku;
+        const values = [product.name, product.sku, product.category];
+        values.forEach((value) => {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.append(cell);
+        });
+
+        const stockCell = document.createElement("td");
+        const stockStatus = document.createElement("span");
+        stockStatus.className = product.quantity <= product.reorderLevel ? "status approaching" : "status";
+        stockStatus.textContent = product.quantity <= product.reorderLevel ? `${product.quantity} · Low` : String(product.quantity);
+        stockCell.append(stockStatus);
+        row.append(stockCell);
+
+        const reorderCell = document.createElement("td");
+        reorderCell.textContent = String(product.reorderLevel);
+        row.append(reorderCell);
+
+        const adjustCell = document.createElement("td");
+        const controls = document.createElement("div");
+        controls.className = "inventory-stock-controls";
+        const decrease = document.createElement("button");
+        decrease.className = "small-button";
+        decrease.type = "button";
+        decrease.dataset.action = "adjust-inventory";
+        decrease.dataset.sku = product.sku;
+        decrease.dataset.delta = "-1";
+        decrease.setAttribute("aria-label", `Remove one ${product.name} from stock`);
+        decrease.textContent = "−";
+        decrease.disabled = product.quantity === 0;
+        const quantity = document.createElement("strong");
+        quantity.textContent = String(product.quantity);
+        const increase = document.createElement("button");
+        increase.className = "small-button";
+        increase.type = "button";
+        increase.dataset.action = "adjust-inventory";
+        increase.dataset.sku = product.sku;
+        increase.dataset.delta = "1";
+        increase.setAttribute("aria-label", `Add one ${product.name} to stock`);
+        increase.textContent = "+";
+        controls.append(decrease, quantity, increase);
+        adjustCell.append(controls);
+        row.append(adjustCell);
+        rows.append(row);
+      });
+
+      const lowStock = inventoryProducts.filter((product) => product.quantity <= product.reorderLevel).length;
+      moduleContent.querySelector("#inventory-product-count").textContent = String(inventoryProducts.length);
+      moduleContent.querySelector("#inventory-unit-count").textContent = String(inventoryProducts.reduce((total, product) => total + product.quantity, 0));
+      moduleContent.querySelector("#inventory-low-count").textContent = String(lowStock);
+      applyVesselSearch();
+    }
+
+    function addInventoryProduct(form) {
+      const values = new FormData(form);
+      const name = String(values.get("name") || "").trim();
+      const sku = String(values.get("sku") || "").trim();
+      const category = String(values.get("category") || "").trim();
+      const quantity = Number(values.get("quantity"));
+      if (!name || !sku || !category || !Number.isInteger(quantity) || quantity < 0 || quantity > 1000000) {
+        showToast("Enter a product, SKU, category, and whole-number quantity from 0 to 1,000,000.");
+        return;
+      }
+      if (inventoryProducts.some((product) => product.sku.toLowerCase() === sku.toLowerCase())) {
+        showToast("That SKU already exists. Use a unique SKU for each product.");
+        form.querySelector('[name="sku"]').focus();
+        return;
+      }
+
+      inventoryProducts.push({ name, sku, category, quantity, reorderLevel: 5 });
+      form.reset();
+      form.querySelector('[name="quantity"]').value = "0";
+      renderInventory();
+      showToast(`${name} added to sample inventory.`);
+    }
+
+    const weatherLocations = [
+      { id: "north-atlantic", latitude: 44.65, longitude: -63.57 },
+      { id: "bay-of-biscay", latitude: 44, longitude: -5 },
+      { id: "english-channel", latitude: 50.5, longitude: -1.5 }
+    ];
+    const weatherCodeDescriptions = {
+      0: "Clear", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast",
+      45: "Fog", 48: "Rime fog", 51: "Light drizzle", 53: "Drizzle",
+      55: "Heavy drizzle", 56: "Freezing drizzle", 57: "Heavy freezing drizzle",
+      61: "Light rain", 63: "Rain", 65: "Heavy rain", 66: "Freezing rain",
+      67: "Heavy freezing rain", 71: "Light snow", 73: "Snow",
+      75: "Heavy snow", 77: "Snow grains", 80: "Light rain showers",
+      81: "Rain showers", 82: "Heavy rain showers", 85: "Snow showers",
+      86: "Heavy snow showers", 95: "Thunderstorm", 96: "Thunderstorm with hail",
+      99: "Heavy thunderstorm with hail"
+    };
+    let weatherRequestId = 0;
+
+    async function fetchForecastJson(url) {
+      const response = await fetch(url);
+      let data;
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error("The forecast service returned an invalid response.");
+      }
+      if (!data || typeof data !== "object") {
+        throw new Error("The forecast service returned incomplete data.");
+      }
+      if (!response.ok || data.error) {
+        throw new Error(data.reason || `Forecast request failed (HTTP ${response.status}).`);
+      }
+      return data;
+    }
+
+    function formatForecastNumber(value, digits = 0) {
+      return Number.isFinite(value) ? Number(value).toFixed(digits) : "—";
+    }
+
+    function formatWindDirection(degrees) {
+      if (!Number.isFinite(degrees)) return "";
+      const directions = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+      return directions[Math.round(degrees / 22.5) % directions.length];
+    }
+
+    function formatLiveForecast(weather, marine) {
+      const current = weather.current;
+      const sea = marine.current;
+      if (!current || !sea) throw new Error("The forecast service returned incomplete current conditions.");
+
+      const condition = weatherCodeDescriptions[current.weather_code] || "Conditions unavailable";
+      const windDirection = formatWindDirection(current.wind_direction_10m);
+      const waveDirection = formatWindDirection(sea.wave_direction);
+      const currentSummary = `Now: ${condition}, ${formatForecastNumber(current.temperature_2m, 1)}°C; wind ${formatForecastNumber(current.wind_speed_10m, 1)} km/h${windDirection ? ` ${windDirection}` : ""}, gusts ${formatForecastNumber(current.wind_gusts_10m, 1)} km/h; waves ${formatForecastNumber(sea.wave_height, 1)} m${waveDirection ? ` ${waveDirection}` : ""}, swell ${formatForecastNumber(sea.swell_wave_height, 1)} m, period ${formatForecastNumber(sea.wave_period, 1)} s.`;
+      const nextWeatherHour = weather.hourly.time.findIndex((time) => time > current.time);
+      const nextMarineHour = marine.hourly.time.findIndex((time) => time > sea.time);
+      if (nextWeatherHour < 0 || nextMarineHour < 0) return currentSummary;
+
+      const nextCondition = weatherCodeDescriptions[weather.hourly.weather_code[nextWeatherHour]] || "Conditions unavailable";
+      const nextWind = formatForecastNumber(weather.hourly.wind_speed_10m[nextWeatherHour], 1);
+      const rainChance = formatForecastNumber(weather.hourly.precipitation_probability[nextWeatherHour]);
+      const nextWaves = formatForecastNumber(marine.hourly.wave_height[nextMarineHour], 1);
+      const forecastTime = weather.hourly.time[nextWeatherHour].slice(11, 16);
+      return `${currentSummary} Next hour (${forecastTime}): ${nextCondition}, wind ${nextWind} km/h, rain chance ${rainChance}%, waves ${nextWaves} m.`;
+    }
+
+    function updateWeatherWindChart(locationId, windSpeed) {
+      const row = moduleContent.querySelector(`[data-weather-chart-location="${locationId}"]`);
+      if (!row) return;
+      const track = row.querySelector(".weather-chart-track");
+      const fill = row.querySelector("[data-weather-chart-bar]");
+      const value = row.querySelector("[data-weather-chart-value]");
+      if (!Number.isFinite(windSpeed)) {
+        fill.style.width = "0%";
+        track.setAttribute("aria-valuenow", "0");
+        track.setAttribute("aria-valuetext", "Wind speed unavailable");
+        value.textContent = "Unavailable";
+        return;
+      }
+      const scaledSpeed = Math.max(0, Math.min(windSpeed, 100));
+      fill.style.width = `${scaledSpeed}%`;
+      track.setAttribute("aria-valuenow", String(scaledSpeed));
+      track.setAttribute("aria-valuetext", `${windSpeed.toFixed(1)} kilometers per hour`);
+      value.textContent = `${windSpeed.toFixed(1)} km/h`;
+    }
+
+    async function loadLiveForecast(announce = false) {
+      const requestId = ++weatherRequestId;
+      const refreshButton = moduleContent.querySelector('[data-action="refresh-weather"]');
+      const updateTime = moduleContent.querySelector("#weather-update-time");
+      const rows = moduleContent.querySelectorAll("[data-weather-location]");
+      if (!refreshButton || !updateTime || rows.length === 0) return;
+
+      refreshButton.disabled = true;
+      refreshButton.textContent = "Loading live forecast…";
+      updateTime.textContent = "Fetching current conditions…";
+      rows.forEach((row) => {
+        row.querySelector("[data-weather-summary]").textContent = "Loading live weather and marine forecast…";
+        row.querySelector("[data-weather-status]").textContent = "Loading…";
+      });
+
+      try {
+        const results = await Promise.allSettled(weatherLocations.map(async (location) => {
+          const weatherParams = new URLSearchParams({
+            latitude: String(location.latitude),
+            longitude: String(location.longitude),
+            current: "temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m",
+            hourly: "precipitation_probability,wind_speed_10m,weather_code",
+            forecast_days: "2",
+            timezone: "auto"
+          });
+          const marineParams = new URLSearchParams({
+            latitude: String(location.latitude),
+            longitude: String(location.longitude),
+            current: "wave_height,wave_period,wave_direction,swell_wave_height",
+            hourly: "wave_height,wave_period,swell_wave_height",
+            forecast_days: "2",
+            timezone: "auto"
+          });
+          const [weather, marine] = await Promise.all([
+            fetchForecastJson(`https://api.open-meteo.com/v1/forecast?${weatherParams}`),
+            fetchForecastJson(`https://marine-api.open-meteo.com/v1/marine?${marineParams}`)
+          ]);
+          if (!weather.current || !marine.current ||
+              !weather.hourly || !Array.isArray(weather.hourly.time) ||
+              !Array.isArray(weather.hourly.weather_code) ||
+              !Array.isArray(weather.hourly.wind_speed_10m) ||
+              !Array.isArray(weather.hourly.precipitation_probability) ||
+              !marine.hourly || !Array.isArray(marine.hourly.time) ||
+              !Array.isArray(marine.hourly.wave_height)) {
+            throw new Error("The forecast service returned incomplete data.");
+          }
+          return { weather, marine };
+        }));
+
+        if (requestId !== weatherRequestId) return;
+        let failures = 0;
+        results.forEach((result, index) => {
+          const row = moduleContent.querySelector(`[data-weather-location="${weatherLocations[index].id}"]`);
+          if (!row) return;
+          if (result.status === "fulfilled") {
+            row.querySelector("[data-weather-summary]").textContent = formatLiveForecast(result.value.weather, result.value.marine);
+            row.querySelector("[data-weather-status]").textContent = "Live forecast";
+            updateWeatherWindChart(weatherLocations[index].id, result.value.weather.current.wind_speed_10m);
+          } else {
+            failures += 1;
+            const reason = result.reason instanceof Error ? result.reason.message : "Unknown forecast error.";
+            row.querySelector("[data-weather-summary]").textContent = `Could not load live forecast: ${reason} Retry when connection is available.`;
+            row.querySelector("[data-weather-status]").textContent = "Unavailable";
+            updateWeatherWindChart(weatherLocations[index].id, null);
+          }
+        });
+
+        const updatedAt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date());
+        updateTime.textContent = failures === 0 ? `Updated ${updatedAt} · live` : `${failures} location${failures === 1 ? "" : "s"} unavailable`;
+        if (announce) {
+          showToast(failures === 0
+            ? "Live weather and marine forecasts refreshed."
+            : "Some live forecasts failed. Check the affected locations and retry.");
+        }
+      } finally {
+        if (requestId === weatherRequestId) {
+          refreshButton.disabled = false;
+          refreshButton.textContent = "Refresh live forecast";
+        }
+      }
+    }
+
+    function applyVesselSearch() {
+      const query = document.querySelector("#vessel-search").value.trim().toLowerCase();
+      document.querySelectorAll("#vessel-rows tr, [data-filter-row]").forEach((row) => {
+        row.hidden = query !== "" && !row.textContent.toLowerCase().includes(query);
+      });
+    }
+
+    function selectSection(section) {
+      document.querySelectorAll(".nav-link").forEach((item) => item.classList.toggle("active", item.dataset.section === section));
+      document.querySelector("#breadcrumb-section").textContent = section;
+      heading.textContent = section === "Fleet overview" ? "Good morning, Alex" : section;
+      overviewContent.hidden = section !== "Fleet overview";
+      moduleContent.hidden = section === "Fleet overview";
+      document.querySelector("#scroll-to-vessels").hidden = section !== "Fleet overview";
+      if (section === "Fleet overview") {
+        subtitle.textContent = originalSubtitle;
+      } else {
+        const descriptions = {
+          "Voyage planner": "Plan sample routes and review voyage drafts.",
+          "Vessels": "Browse the sample vessel registry.",
+          "Ports & routes": "Review sample ports and saved routes.",
+          "Crew roster": "View example crew assignments.",
+          "Weather watch": "View live weather, wind, and sea-state forecasts.",
+          "Maintenance": "Track example maintenance work orders.",
+          "Reports": "Export sample fleet reports.",
+          "Charges": "Review or add sample charges; no payments are processed.",
+          "WhatsApp & CSV": "Open the Harborline WhatsApp chat or export sample CSVs.",
+          "AI Agent": "Ask the fleet agent about sample operations.",
+          "Social & Marketing": "Manage campaign drafts and publish to connected accounts.",
+          "Products & Inventory": "Preview products and inventory tools.",
+          "Orders & Finance": "Review sample charges; orders and payments are not connected.",
+          "AI Workforce": "Open the offline assistant preview.",
+          "Visual Flow Editor": "Open sample voyage planning tools.",
+          "Tasks & Timeline": "Review sample maintenance tasks.",
+          "Analytics & Costs": "Export sample fleet reports and analytics.",
+          "Billing & ROI": "Review sample charges; billing and ROI are not connected.",
+          "Integration Hub": "Open WhatsApp contact and sample CSV exports.",
+          "Marine Ops & Vessels": "Browse the sample vessel registry.",
+          "Team": "View example crew assignments.",
+        };
+        subtitle.textContent = descriptions[section] || "Preview workspace; no connected service is available.";
+        if (moduleViews[section]) moduleContent.innerHTML = moduleViews[section];
+        else showPreviewModule(section);
+        if (section === "Social & Marketing") {
+          renderMarketingDrafts();
+          updateMarketingControls();
+          loadSocialProviders();
+        }
+        if (section === "Products & Inventory") renderInventory();
+        applyVesselSearch();
+        if (section === "Weather watch") loadLiveForecast();
+        else weatherRequestId += 1;
+      }
+    }
+
+    document.querySelectorAll(".nav-link").forEach((button) => {
+      button.addEventListener("click", () => selectSection(button.dataset.section));
+    });
+
+    async function restoreServerSession() {
+      if (window.location.protocol === "file:") return;
+      try {
+        const response = await fetch("/api/auth/status", { credentials: "same-origin" });
+        let result;
+        try {
+          result = await response.json();
+        } catch {
+          throw new Error("The backend returned an invalid session response.");
+        }
+        if (!response.ok) throw new Error(result.error || `Session check failed (HTTP ${response.status}).`);
+        if (result.authenticated) {
+          authScreen.hidden = true;
+          app.hidden = false;
+          const returnedFromSocialLogin = new URLSearchParams(window.location.search).get("social") === "connected";
+          if (returnedFromSocialLogin) selectSection("Social & Marketing");
+        }
+      } catch (error) {
+        authMessage.textContent = `Backend unavailable: ${error instanceof Error ? error.message : String(error)}`;
+      }
+    }
+    restoreServerSession();
+
+    const profileMenu = document.querySelector("#profile-menu");
+    const profileMenuButton = document.querySelector("#profile-menu-button");
+    const profileBackdrop = document.querySelector("#profile-backdrop");
+    function closeProfileMenu() {
+      profileMenu.hidden = true;
+      profileMenuButton.setAttribute("aria-expanded", "false");
+    }
+    function openProfileDialog() {
+      closeProfileMenu();
+      document.querySelector("#profile-name").value = demoProfile.name;
+      document.querySelector("#profile-role").value = demoProfile.role;
+      document.querySelector("#profile-email").value = demoProfile.email;
+      profileBackdrop.hidden = false;
+      document.querySelector("#profile-name").focus();
+    }
+    function closeProfileDialog() {
+      profileBackdrop.hidden = true;
+      document.querySelector(app.hidden ? "#auth-email" : "#edit-profile-button").focus();
+    }
+
+    profileMenuButton.addEventListener("click", () => {
+      profileMenu.hidden = !profileMenu.hidden;
+      profileMenuButton.setAttribute("aria-expanded", String(!profileMenu.hidden));
+    });
+    document.addEventListener("click", (event) => {
+      if (!event.target.closest(".profile")) closeProfileMenu();
+    });
+    document.querySelector("#profile-menu-edit").addEventListener("click", openProfileDialog);
+    document.querySelector("#edit-profile-button").addEventListener("click", openProfileDialog);
+    document.querySelector("#profile-menu-signout").addEventListener("click", () => document.querySelector("#logout-button").click());
+    document.querySelector("#close-profile-dialog").addEventListener("click", closeProfileDialog);
+    document.querySelector("#cancel-profile-dialog").addEventListener("click", closeProfileDialog);
+    profileBackdrop.addEventListener("click", (event) => { if (event.target === profileBackdrop) closeProfileDialog(); });
+    document.querySelector("#profile-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const name = document.querySelector("#profile-name").value.trim();
+      const role = document.querySelector("#profile-role").value.trim();
+      const email = document.querySelector("#profile-email").value.trim();
+      demoProfile = { name, role, email };
+      const initials = name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+      document.querySelector(".profile-copy strong").textContent = name;
+      document.querySelector(".profile-copy span").textContent = role;
+      document.querySelector(".profile .avatar").textContent = initials;
+      document.querySelector("#edit-profile-button").textContent = initials;
+      document.querySelector("#auth-email").value = email;
+      if (document.querySelector("#breadcrumb-section").textContent === "Fleet overview") {
+        heading.textContent = `Good morning, ${name.split(/\s+/)[0]}`;
+      }
+      closeProfileDialog();
+      showToast("Profile updated in this preview.");
+    });
+
+    document.querySelector("#logout-button").addEventListener("click", async () => {
+      if (window.location.protocol !== "file:") {
+        try {
+          const response = await fetch("/api/auth/logout", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: "{}"
+          });
+          let result;
+          try {
+            result = await response.json();
+          } catch {
+            throw new Error("The backend returned an invalid sign-out response.");
+          }
+          if (!response.ok) throw new Error(result.error || `Sign-out failed (HTTP ${response.status}).`);
+        } catch (error) {
+          showToast(error instanceof Error ? error.message : String(error));
+          return;
+        }
+      }
+      closeProfileMenu();
+      selectSection("Fleet overview");
+      app.hidden = true;
+      authScreen.hidden = false;
+      authForm.reset();
+      document.querySelector("#auth-email").value = demoProfile.email;
+      setAuthMode("signin");
+      document.querySelector("#auth-email").focus();
+    });
+
+    document.querySelector("#scroll-to-vessels").addEventListener("click", () => {
+      document.querySelector("#overview-lower").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    document.querySelector("#back-to-top").addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    window.addEventListener("scroll", () => {
+      document.querySelector("#back-to-top").hidden = app.hidden || window.scrollY < 320;
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeProfileMenu();
+        if (!profileBackdrop.hidden) closeProfileDialog();
+      }
+    });
+
+    const backdrop = document.querySelector("#dialog-backdrop");
+    function openDialog() {
+      backdrop.hidden = false;
+      document.querySelector("#vessel-select").focus();
+    }
+    function closeDialog() {
+      backdrop.hidden = true;
+      document.querySelector("#plan-button").focus();
+    }
+    document.querySelector("#plan-button").addEventListener("click", openDialog);
+    document.querySelector("#close-dialog").addEventListener("click", closeDialog);
+    document.querySelector("#cancel-dialog").addEventListener("click", closeDialog);
+    backdrop.addEventListener("click", (event) => { if (event.target === backdrop) closeDialog(); });
+    document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !backdrop.hidden) closeDialog(); });
+    document.querySelector("#voyage-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const vessel = document.querySelector("#vessel-select").value;
+      const origin = document.querySelector("#origin").value.trim();
+      const destination = document.querySelector("#destination").value.trim();
+      closeDialog();
+      event.currentTarget.reset();
+      showToast(`Sample draft created: ${vessel}, ${origin} to ${destination}.`);
+    });
+
+    function downloadCSV(filename, rows) {
+      const csv = rows.map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function updateChargeTotal() {
+      const rows = Array.from(moduleContent.querySelectorAll("[data-charge-amount]"));
+      const total = rows.reduce((sum, row) => sum + Number(row.dataset.chargeAmount), 0);
+      document.querySelector("#charge-total").textContent = new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD"
+      }).format(total);
+      document.querySelector("#charge-count").textContent = `${rows.length} sample charge${rows.length === 1 ? "" : "s"}`;
+    }
+
+    function addSampleCharge() {
+      const form = document.querySelector("#charge-form");
+      const descriptionInput = document.querySelector("#charge-description");
+      const amountInput = document.querySelector("#charge-amount");
+      const description = descriptionInput.value.trim();
+      const amount = Number(amountInput.value);
+      if (!description || !Number.isFinite(amount) || amount <= 0) {
+        showToast("Enter a description and a valid amount greater than zero.");
+        return;
+      }
+
+      const row = document.createElement("tr");
+      row.dataset.filterRow = "";
+      row.dataset.chargeAmount = amount.toFixed(2);
+      const values = [
+        description,
+        new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric" }).format(new Date()),
+        new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount)
+      ];
+      values.forEach((value) => {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.append(cell);
+      });
+      const typeCell = document.createElement("td");
+      const sampleLabel = document.createElement("span");
+      sampleLabel.className = "status";
+      sampleLabel.textContent = "Sample";
+      typeCell.append(sampleLabel);
+      row.append(typeCell);
+      document.querySelector("#charge-rows").prepend(row);
+      form.reset();
+      updateChargeTotal();
+      showToast("Sample charge added; no payment was processed.");
+    }
+
+    function appendAgentFleetChart() {
+      const messages = document.querySelector("#agent-messages");
+      const chart = document.createElement("div");
+      chart.className = "agent-chart";
+      chart.setAttribute("role", "img");
+      chart.setAttribute("aria-label", "Sample fleet performance: schedule reliability 94.8 percent, fleet utilization 82 percent, fuel target 76 percent.");
+      const title = document.createElement("strong");
+      title.className = "agent-chart-title";
+      title.textContent = "Fleet performance · sample data";
+      chart.append(title);
+
+      [
+        { label: "Schedule reliability", value: 94.8 },
+        { label: "Fleet utilization", value: 82 },
+        { label: "Fuel target", value: 76 }
+      ].forEach((metric) => {
+        const row = document.createElement("div");
+        row.className = "agent-chart-row";
+        const label = document.createElement("span");
+        label.textContent = metric.label;
+        const track = document.createElement("div");
+        track.className = "agent-chart-track";
+        const fill = document.createElement("span");
+        fill.style.width = `${metric.value}%`;
+        track.append(fill);
+        const value = document.createElement("strong");
+        value.textContent = `${metric.value}%`;
+        row.append(label, track, value);
+        chart.append(row);
+      });
+
+      messages.append(chart);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function getAgentReply(question) {
+      const text = question.toLowerCase();
+      if ((text.includes("chart") || text.includes("graph")) && (text.includes("weather") || text.includes("wind") || text.includes("wave"))) {
+        return "Open Weather Watch to see the live wind-speed chart and marine forecast for the selected regions.";
+      }
+      if (text.includes("chart") || text.includes("graph")) {
+        return "Here is a fleet performance chart. These values are sample data from the preview.";
+      }
+      if (text.includes("northstar")) {
+        return "MV Northstar is shown in the North Atlantic, 63% along its sample voyage to Rotterdam. This is example data, not a live AIS position.";
+      }
+      if (text.includes("weather") || text.includes("swell") || text.includes("storm")) {
+        return "Weather Watch now requests live weather and marine forecasts for the North Atlantic near Halifax, the Bay of Biscay, and the English Channel. Open Weather Watch to view current wind, waves, and the next-hour outlook; if data is unavailable, use Refresh live forecast. Verify conditions with official marine sources.";
+      }
+      if (text.includes("maintenance") || text.includes("repair") || text.includes("inspection")) {
+        return "Sample work orders: an auxiliary engine inspection for MV Northstar due Dec 31, a navigation system check for MV Seabright due Jan 02, and a safety inventory for MV Meridian due Jan 08.";
+      }
+      if (text.includes("voyage") || text.includes("route") || text.includes("eta") || text.includes("arrival") || text.includes("vessel")) {
+        return "Sample movements: Northstar to Rotterdam at 63%, Seabright toward Lisbon at 87%, and Meridian approaching Antwerp at 96%. These are illustrative values only.";
+      }
+      return "I’m an offline preview agent and can answer from sample fleet information. Try asking about Northstar, weather advisories, maintenance, voyage routes, or a fleet chart.";
+    }
+
+    function appendAgentMessage(kind, speaker, text) {
+      const messages = document.querySelector("#agent-messages");
+      const bubble = document.createElement("div");
+      bubble.className = `agent-message ${kind}`;
+      const label = document.createElement("strong");
+      label.textContent = speaker;
+      bubble.append(label, document.createTextNode(text));
+      messages.append(bubble);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function sendAgentMessage(prompt) {
+      const input = document.querySelector("#agent-input");
+      const question = (prompt || input.value).trim();
+      if (!question) return;
+      appendAgentMessage("user", "You", question);
+      input.value = "";
+      appendAgentMessage("", "Harborline Agent · Preview", getAgentReply(question));
+      if (/\b(chart|graph)\b/i.test(question) && !/\b(weather|wind|wave)\b/i.test(question)) appendAgentFleetChart();
+      input.focus();
+    }
+
+    moduleContent.addEventListener("submit", (event) => {
+      if (event.target.id === "marketing-form") {
+        event.preventDefault();
+        saveMarketingDraft(event.target);
+        return;
+      }
+      if (event.target.id === "charge-form") {
+        event.preventDefault();
+        addSampleCharge();
+        return;
+      }
+      if (event.target.id === "inventory-form") {
+        event.preventDefault();
+        addInventoryProduct(event.target);
+        return;
+      }
+      if (event.target.id !== "agent-form") return;
+      event.preventDefault();
+      sendAgentMessage();
+    });
+
+    moduleContent.addEventListener("click", (event) => {
+      const promptButton = event.target.closest("[data-agent-prompt]");
+      if (promptButton) {
+        sendAgentMessage(promptButton.dataset.agentPrompt);
+        return;
+      }
+      const button = event.target.closest("[data-action]");
+      if (!button) return;
+
+      if (button.dataset.action === "fill-marketing-sample") {
+        const form = moduleContent.querySelector("#marketing-form");
+        form.querySelector('[name="campaign"]').value = "North Atlantic fleet update";
+        form.querySelector('[name="channel"]').value = "linkedin";
+        form.querySelector('[name="copy"]').value = "From Halifax to Rotterdam, Harborline's sample fleet brings maritime operations into focus. Follow along for fleet updates, route insights, and stories from the sea.";
+        updateMarketingCharacterCount();
+        updateMarketingControls();
+        return;
+      }
+      if (button.dataset.action === "adjust-inventory") {
+        const product = inventoryProducts.find((item) => item.sku === button.dataset.sku);
+        const delta = Number(button.dataset.delta);
+        if (!product || !Number.isInteger(delta) || (delta !== -1 && delta !== 1)) return;
+        if (product.quantity + delta < 0 || product.quantity + delta > 1000000) {
+          showToast("Stock quantity must stay between 0 and 1,000,000.");
+          return;
+        }
+        product.quantity += delta;
+        renderInventory();
+        showToast(`${product.name} stock updated to ${product.quantity}.`);
+        return;
+      }
+      if (button.dataset.action === "connect-social") {
+        window.location.href = `/api/social/connect?provider=${encodeURIComponent(button.dataset.provider)}`;
+        return;
+      }
+      if (button.dataset.action === "publish-marketing-draft") {
+        const draft = marketingDrafts.find((item) => item.id === button.dataset.draftId);
+        if (draft) publishMarketingDraft(draft);
+        return;
+      }
+      if (button.dataset.action === "delete-marketing-draft") {
+        const previousDrafts = marketingDrafts;
+        marketingDrafts = marketingDrafts.filter((draft) => draft.id !== button.dataset.draftId);
+        if (!persistMarketingDrafts()) {
+          marketingDrafts = previousDrafts;
+          renderMarketingDrafts();
+          showToast(marketingStorageError);
+          return;
+        }
+        renderMarketingDrafts();
+        showToast("Draft removed.");
+        return;
+      }
+
+      const item = button.closest(".module-item");
+      if (button.dataset.action === "refresh-weather") {
+        loadLiveForecast(true);
+      } else if (button.dataset.action === "new-voyage") {
+        openDialog();
+      } else if (button.dataset.action === "select-vessel") {
+        const details = {
+          "MV Northstar": "IMO 9842716 · North Atlantic · Sample status: underway to Rotterdam.",
+          "MV Seabright": "IMO 9712834 · Near Lisbon · Sample status: approaching port.",
+          "MV Meridian": "IMO 9638452 · Antwerp approach · Sample status: arrival soon.",
+          "MV Pacific Dawn": "IMO 9521760 · Mid-Atlantic · Sample status: underway to Halifax."
+        };
+        document.querySelector("#vessel-detail").textContent = details[button.dataset.vesselName];
+      } else if (button.dataset.action === "route-details") {
+        const routes = {
+          atlantic: "HL-204 · MV Northstar · Illustrative route Halifax to Rotterdam · 63% complete.",
+          iberian: "HL-208 · MV Seabright · Illustrative route toward Lisbon · 87% complete."
+        };
+        document.querySelector("#route-detail").textContent = routes[button.dataset.route];
+      } else if (button.dataset.action === "review-alert") {
+        button.textContent = "Reviewed";
+        button.disabled = true;
+        button.closest(".module-item").querySelector(".detail").textContent += " · Reviewed in this preview";
+      } else if (button.dataset.action === "complete-task") {
+        button.textContent = "Completed";
+        button.disabled = true;
+        button.closest(".module-item").querySelector(".detail").textContent += " · Completed in this preview";
+      } else if (button.dataset.action === "download-report") {
+        const reports = {
+          voyages: {
+            filename: "harborline-sample-voyages.csv",
+            rows: [["Vessel", "Destination", "ETA", "Progress", "Status"], ["Northstar", "Rotterdam", "Dec 30, 14:00", "63%", "Underway"], ["Seabright", "Lisbon", "Dec 30, 06:40", "87%", "Approaching"], ["Meridian", "Antwerp", "Dec 29, 19:30", "96%", "Arrival soon"]]
+          },
+          performance: {
+            filename: "harborline-sample-performance.csv",
+            rows: [["Metric", "Sample value"], ["Schedule reliability", "94.8%"], ["Fleet utilization", "82%"], ["Fuel target", "76%"]]
+          },
+          maintenance: {
+            filename: "harborline-sample-maintenance.csv",
+            rows: [["Vessel", "Work order", "Due"], ["MV Northstar", "Auxiliary engine inspection", "Dec 31"], ["MV Seabright", "Navigation system check", "Jan 02"], ["MV Meridian", "Safety equipment inventory", "Jan 08"]]
+          }
+        };
+        const report = reports[button.dataset.report];
+        downloadCSV(report.filename, report.rows);
+        showToast("Sample report downloaded.");
+      }
+    });
+
+    moduleContent.addEventListener("input", (event) => {
+      if (event.target.id === "marketing-copy") updateMarketingCharacterCount();
+    });
+
+    moduleContent.addEventListener("change", (event) => {
+      if (event.target.id === "marketing-channel") updateMarketingControls();
+    });
+
+    document.querySelector("#vessel-search").addEventListener("input", applyVesselSearch);
+    const notificationButton = document.querySelector("#notification-button");
+    const notificationPanel = document.querySelector("#notification-panel");
+    function setNotificationsOpen(open) {
+      notificationPanel.hidden = !open;
+      notificationButton.setAttribute("aria-expanded", String(open));
+    }
+    notificationButton.addEventListener("click", () => setNotificationsOpen(notificationPanel.hidden));
+    document.querySelector("#notification-close").addEventListener("click", () => {
+      setNotificationsOpen(false);
+      notificationButton.focus();
+    });
+    document.querySelector("#notification-read-all").addEventListener("click", (event) => {
+      document.querySelector("#notification-dot").hidden = true;
+      event.currentTarget.textContent = "All caught up";
+      event.currentTarget.disabled = true;
+    });
+    document.querySelector("#notification-panel").addEventListener("click", (event) => {
+      const sectionButton = event.target.closest("[data-notification-section]");
+      if (!sectionButton) return;
+      selectSection(sectionButton.dataset.notificationSection);
+      setNotificationsOpen(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    document.addEventListener("click", (event) => {
+      if (!event.target.closest(".notification-wrap")) setNotificationsOpen(false);
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !notificationPanel.hidden) {
+        setNotificationsOpen(false);
+        notificationButton.focus();
+      }
+    });
+    document.querySelector("#activity-button").addEventListener("click", () => showToast("You’re viewing the latest sample activity."));
+    document.querySelector("#vessels-button").addEventListener("click", () => {
+      selectSection("Vessels");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    document.querySelector("#vessel-rows").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-vessel-open]");
+      if (!button) return;
+      selectSection("Vessels");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      const detailButton = Array.from(moduleContent.querySelectorAll('[data-action="select-vessel"]'))
+        .find((item) => item.dataset.vesselName === button.dataset.vesselOpen);
+      if (detailButton) detailButton.click();
+    });
+    document.querySelector("#map-button").addEventListener("click", () => showToast("Map routes and vessel markers are illustrative, not live AIS positions."));
+    document.querySelector("#period-select").addEventListener("change", (event) => showToast(`Showing sample performance for ${event.target.value.toLowerCase()}.`));
+
+    let zoom = 1;
+    document.querySelector("#zoom-in").addEventListener("click", () => {
+      zoom = Math.min(zoom + .1, 1.3);
+      document.querySelector(".map-svg").style.transform = `scale(${zoom})`;
+    });
+    document.querySelector("#zoom-out").addEventListener("click", () => {
+      zoom = Math.max(zoom - .1, .8);
+      document.querySelector(".map-svg").style.transform = `scale(${zoom})`;
+    });
+    document.querySelector("#export-button").addEventListener("click", () => {
+      downloadCSV("harborline-sample-voyages.csv", [["Vessel", "Destination", "ETA", "Progress", "Status"], ["Northstar", "Rotterdam", "Dec 30, 14:00", "63%", "Underway"], ["Seabright", "Lisbon", "Dec 30, 06:40", "87%", "Approaching"], ["Meridian", "Antwerp", "Dec 29, 19:30", "96%", "Arrival soon"]]);
+      showToast("Sample voyage report downloaded.");
+    });
+  </script>
+</body>
+</html>
